@@ -8,10 +8,11 @@ import { shared, FOG, makeSky } from './materials.js';
 import { buildCity, glows, lights } from './city.js';
 import { buildProps } from './props.js';
 import { Player } from './player.js';
+import { VR } from './vr.js';
 import { makeAudio } from './audio.js';
 
 const $ = (id) => document.getElementById(id);
-const renderer = new THREE.WebGLRenderer({ preserveDrawingBuffer: false, canvas: $('view'), antialias: false, powerPreference: 'high-performance' });
+const renderer = new THREE.WebGLRenderer({ preserveDrawingBuffer: false, canvas: $('view'), antialias: 'xr' in navigator, powerPreference: 'high-performance' });
 renderer.toneMapping = THREE.NoToneMapping;
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; renderer.shadowMap.autoUpdate = false;
 
@@ -45,9 +46,14 @@ const pm = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blen
     void main(){ vec3 p=position; if(dat.z>.5) p.x+=sin(uTime*.05+dat.w)*3.; vec4 m=modelViewMatrix*vec4(p,1.); float D=-m.z; c=color; float near=smoothstep(3.,14.,D);
       k=vec3(dat.y*(dat.z>.5?near:exp(-D*.006)),dat.z,dat.w); if(dat.z<.5) m.xyz*=1.-min(.6,D*.05)/D; gl_Position=projectionMatrix*m; gl_PointSize=min(dat.x*uH*projectionMatrix[1][1]*.5/D,900.); }`,
   fragmentShader: `varying vec3 c; varying vec3 k; uniform sampler2D uNoise; uniform float uTime;
-    void main(){ vec2 u=gl_PointCoord-.5; float r=length(u)*2.; if(r>1.) discard; float f=1.-r;
-      if(k.y>.5){ float n=texture2D(uNoise,u*.35+k.z*.13+uTime*.004).r; float a=k.x*f*f*(3.-2.*f)*smoothstep(.2,.8,n)*1.6; gl_FragColor=vec4(c*a,a); }
-      else { float a=(f*f*f*.42+pow(f,9.)*.8)*k.x; gl_FragColor=vec4(c*a,0.); } }` });
+    void main(){ vec2 u=gl_PointCoord-.5; float r=length(u)*2.; if(r>1.) discard; float f=1.-r; vec2 w; // colour and opacity weights
+      if(k.y>.5){ float n=texture2D(uNoise,u*.35+k.z*.13+uTime*.004).r; float a=k.x*f*f*(3.-2.*f)*smoothstep(.2,.8,n)*1.6; w=vec2(a,a); }
+      else { float a=(f*f*f*.42+pow(f,9.)*.8)*k.x; w=vec2(a,0.); }
+      gl_FragColor=vec4(c,1.);
+      #include <tonemapping_fragment>
+      #include <colorspace_fragment>
+      gl_FragColor=vec4(gl_FragColor.rgb*w.x,w.y); // weight after grading, or stacked layers glow
+    }` });
 const pts = new THREE.Points(pg, pm); pts.frustumCulled = false; pts.renderOrder = 5; scene.add(pts);
 
 // ---- planar mirror for the wet ground
@@ -78,6 +84,7 @@ const grade = new ShaderPass({ uniforms: { tDiffuse: { value: null }, uT: { valu
 // ---- sizing with adaptive resolution
 let auto = true, ratio = Math.min(devicePixelRatio, 1.5), quality = 2;
 function resize() {
+  if (renderer.xr.isPresenting) return;
   const w = innerWidth, h = innerHeight; camera.aspect = w / h; camera.fov = w / h < 1 ? 74 : 61; camera.updateProjectionMatrix();
   renderer.setPixelRatio(ratio); renderer.setSize(w, h, false); composer.setPixelRatio(ratio); composer.setSize(w, h);
   mirror.setSize(Math.max(2, w * ratio * 0.5 | 0), Math.max(2, h * ratio * 0.5 | 0)); grade.uniforms.uR.value.set(w * ratio, h * ratio); pm.uniforms.uH.value = h * ratio;
@@ -89,7 +96,7 @@ function setQuality(q) { quality = q; ao.enabled = q > 0; shared.uReflOn.value =
 const menu = $('menu'), canvas = $('view'); let playing = false, dragging = null;
 const touchy = matchMedia('(pointer: coarse)').matches;
 function play() { playing = true; menu.classList.add('off'); $('hint').classList.add('on'); setTimeout(() => $('hint').classList.remove('on'), 7000); audio.start(); try { canvas.focus(); const p = !touchy && canvas.requestPointerLock?.(); p?.catch?.(() => {}); } catch { /* drag to look instead */ } }
-function pause() { playing = false; player.keys.clear(); player.touch.set(0, 0); menu.classList.remove('off'); if (document.pointerLockElement) document.exitPointerLock(); }
+function pause() { if (vr.on) return; playing = false; player.keys.clear(); player.touch.set(0, 0); menu.classList.remove('off'); if (document.pointerLockElement) document.exitPointerLock(); }
 $('play').onclick = play; $('reset').onclick = () => { player.reset(); play(); }; $('q').onclick = () => { auto = false; setQuality((quality + 2) % 3); }; $('s').onclick = () => { $('sound').textContent = audio.toggle() ? 'Off' : 'On'; };
 document.addEventListener('pointerlockchange', () => { if (!document.pointerLockElement && playing) pause(); });
 document.addEventListener('mousemove', (e) => { if (document.pointerLockElement === canvas) player.look(e.movementX * 0.0021, e.movementY * 0.0021); });
@@ -102,21 +109,46 @@ const up = (e) => { if (dragging?.id === e.pointerId) dragging = null; if (stick
 
 // ---- loop
 let last = performance.now(), acc = 0, frames = 0, t = 0;
-const aim = new THREE.Vector3();
+const aim = new THREE.Vector3(), eye = new THREE.Vector3();
+const step = (run) => audio.step(Math.random() < 0.3, run);
+
+// ---- headset: no post chain or mirror; standalone devices also drop bump mapping and light only from the nearest lamps
+let near = 0, litAt = -1;
+const vr = new VR(renderer, scene, camera, player, {
+  start(lite) {
+    playing = true; menu.classList.add('off'); audio.start(); near = lite ? 4 : 0; litAt = -1; points.forEach((p, i) => { p.visible = !near || i < near; });
+    shared.uReflOn.value = 0; shared.uBump.value = lite ? 0 : 1; renderer.toneMapping = THREE.CustomToneMapping; renderer.toneMappingExposure = 0.98;
+  },
+  end() {
+    near = 0; points.forEach((p, i) => { const l = lights[i]; p.visible = true; p.userData = l; p.position.set(...l.p); p.color.set(l.color); p.intensity = l.intensity; p.distance = l.dist; });
+    shared.uBump.value = 1; renderer.toneMapping = THREE.NoToneMapping; renderer.toneMappingExposure = 1; playing = false; menu.classList.remove('off'); setQuality(quality);
+  },
+});
+const vrButton = $('vr');
+vr.supported().then((ok) => { vrButton.hidden = $('vrkeys').hidden = !ok; });
+navigator.xr?.addEventListener?.('devicechange', () => vr.supported().then((ok) => { vrButton.hidden = $('vrkeys').hidden = !ok; }));
+vrButton.onclick = async () => { try { if (document.pointerLockElement) document.exitPointerLock(); await vr.enter(vr.standalone || quality === 0); } catch (e) { $('hint').textContent = 'The headset could not start: ' + e.message; $('hint').classList.add('on'); } };
+function nearestLights() {
+  const s = [...lights].sort((a, b) => Math.hypot(a.p[0] - eye.x, a.p[1] - eye.y, a.p[2] - eye.z) - a.dist - (Math.hypot(b.p[0] - eye.x, b.p[1] - eye.y, b.p[2] - eye.z) - b.dist));
+  for (let i = 0; i < near; i++) { const p = points[i], l = s[i]; p.userData = l; p.position.set(...l.p); p.color.set(l.color); p.intensity = l.intensity; p.distance = l.dist; }
+}
+
 function frame(now) {
   const raw = (now - last) / 1000, dt = Math.min(0.05, raw); last = now; t += dt; shared.uTime.value = t; grade.uniforms.uT.value = t;
-  if (playing) player.update(dt, (run) => audio.step(Math.random() < 0.3, run));
+  if (vr.on) vr.update(dt, step);
+  else if (playing) player.update(dt, step);
   else { camera.rotation.y = player.yaw + Math.sin(t * 0.13) * 0.006; }
+  camera.getWorldPosition(eye); if (vr.on && near && t - litAt > 0.4) { litAt = t; nearestLights(); }
   props.anim.forEach((f) => f(t));
-  for (const { g, home } of props.cams) { aim.copy(camera.position).sub(g.position); const d = aim.length(), see = d < 26; const y = see ? Math.atan2(aim.x, aim.z) : home + Math.sin(t * 0.35 + home * 5) * 0.7, x = see ? Math.asin(-aim.y / d) : 0.35; let e = y - g.rotation.y; e = Math.atan2(Math.sin(e), Math.cos(e)); g.rotation.y += e * Math.min(1, dt * 1.7); g.rotation.x += (x - g.rotation.x) * Math.min(1, dt * 1.7); }
-  const fl = Math.sin(t * 23) * Math.sin(t * 7.3) > 0.72 && Math.sin(t * 0.9) > 0.2 ? 0.35 : 1; for (const s of props.signs) if (s.flick) s.mat.color.setScalar(s.power * fl); for (const p of points) if (p.userData.tag === 'hotel') p.intensity = p.userData.intensity * fl;
+  for (const { g, home } of props.cams) { aim.copy(eye).sub(g.position); const d = aim.length(), see = d < 26; const y = see ? Math.atan2(aim.x, aim.z) : home + Math.sin(t * 0.35 + home * 5) * 0.7, x = see ? Math.asin(-aim.y / d) : 0.35; let e = y - g.rotation.y; e = Math.atan2(Math.sin(e), Math.cos(e)); g.rotation.y += e * Math.min(1, dt * 1.7); g.rotation.x += (x - g.rotation.x) * Math.min(1, dt * 1.7); }
+  const fl = Math.sin(t * 23) * Math.sin(t * 7.3) > 0.72 && Math.sin(t * 0.9) > 0.2 ? 0.35 : 1; for (const s of props.signs) s.mat.color.setScalar(s.power * (vr.on ? 0.62 : 1) * (s.flick ? fl : 1)); for (const p of points) if (p.userData.tag === 'hotel') p.intensity = p.userData.intensity * fl;
   glows.forEach((g, i) => { if (g.blink !== undefined) dat[i * 4 + 1] = 0.12 + 0.95 * Math.pow(Math.max(0, Math.sin(t * 2.2 + g.blink)), 3); else if (g.alpha !== undefined) dat[i * 4 + 1] = g.alpha; }); pg.attributes.dat.needsUpdate = true;
-  sky.position.copy(camera.position);
+  sky.position.copy(eye);
+  if (vr.on) { const l = renderer.xr.getBaseLayer(); pm.uniforms.uH.value = l?.textureHeight || l?.framebufferHeight || 1800; renderer.render(scene, camera); return; }
   if (shared.uReflOn.value > 0.5) renderMirror();
   composer.render(dt);
   acc += raw; frames++; if (acc > 2.5) { const fps = frames / acc; if (auto && t > 4 && document.hasFocus() && fps < 40 && ratio > 0.7) { ratio = Math.max(0.7, ratio * 0.82); resize(); } acc = 0; frames = 0; }
-  requestAnimationFrame(frame);
 }
 setQuality(2); renderer.shadowMap.needsUpdate = true;
-requestAnimationFrame((n) => { last = n; frame(n); document.body.classList.add('ready'); });
-window.angstrom = { player, scene, camera, renderer, setQuality, grade };
+renderer.setAnimationLoop((n) => { frame(n); document.body.classList.add('ready'); });
+window.angstrom = { player, scene, camera, renderer, setQuality, grade, vr };

@@ -30,5 +30,5 @@ export class Player {
     this.bob += (Math.min(1, v / 3) * (air ? 0 : 1) - this.bob) * Math.min(1, dt * 8); this.eye += ((duck ? 1.05 : EYE) - this.eye) * Math.min(1, dt * 10);
     this.apply();
   }
-  apply() { const b = this.bob, p = this.walk * Math.PI; this.cam.position.set(this.x, this.y + this.eye + Math.abs(Math.sin(p)) * 0.045 * b, -this.s); this.cam.rotation.set(this.pitch, this.yaw, Math.sin(p) * 0.0022 * b); }
+  apply() { if (this.xr) return; const b = this.bob, p = this.walk * Math.PI; this.cam.position.set(this.x, this.y + this.eye + Math.abs(Math.sin(p)) * 0.045 * b, -this.s); this.cam.rotation.set(this.pitch, this.yaw, Math.sin(p) * 0.0022 * b); }
 }

@@ -12,6 +12,10 @@ Everything is generated in code with three.js: geometry, surface textures, signs
 
 WASD to move, mouse to look, Shift to run, Space to jump, C to crouch, R to return to the start, M to mute, Esc for the menu. If it runs slowly, lower Graphics in the menu. Needs WebGL 2.
 
+### VR
+
+Open the page in a headset browser (or a desktop browser with a connected headset) and choose **Enter VR**. Left stick walks, grip runs, right stick snap-turns. Hold the trigger or pinch to aim a jump and release to go. B returns to the start. You can also just walk around your room. In VR the scene renders without reflections and post-processing.
+
 ## Run locally
 
 There is no build step. JavaScript modules need to be served over http:
@@ -29,6 +33,7 @@ There is no build step. JavaScript modules need to be served over http:
 | `src/materials.js` | Procedural surface shaders, fog, sky |
 | `src/props.js` | Street furniture, cables, neon, cameras |
 | `src/player.js`, `src/audio.js` | Movement and synthesised sound |
+| `src/vr.js` | WebXR rig, walking and teleport |
 | `src/main.js` | Lighting, reflections, post-processing, input |
 
 three.js is included in `vendor/three` under its MIT license.

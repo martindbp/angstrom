@@ -3,6 +3,10 @@
 import * as THREE from 'three';
 
 export const FOG = { color: new THREE.Color('#8496a1'), density: 0.0072 };
+// In a headset there is no post pass, so the colour grade runs per material (three's custom tone mapping hook).
+THREE.ShaderChunk.tonemapping_pars_fragment = THREE.ShaderChunk.tonemapping_pars_fragment.replace('vec3 CustomToneMapping( vec3 color ) { return color; }', `vec3 CustomToneMapping( vec3 color ) {
+  vec3 x=color*toneMappingExposure; vec3 c=clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.);
+  float l=dot(c,vec3(.2126,.7152,.0722)); c=mix(vec3(l),c,.92); return mix(c*vec3(.985,1.0,.995),c*vec3(1.02,1.,.97),smoothstep(.05,.6,l)); }`);
 // fog pools in the streets and thins with height, so the towers stay readable
 THREE.ShaderChunk.fog_pars_vertex = '#ifdef USE_FOG\n varying float vFogDepth; varying float vFogY;\n#endif';
 THREE.ShaderChunk.fog_vertex = '#ifdef USE_FOG\n vFogDepth=-mvPosition.z; vFogY=(modelMatrix*vec4(transformed,1.)).y;\n#endif';
@@ -60,10 +64,11 @@ export const shared = {
   uRefl: { value: null },
   uReflPV: { value: new THREE.Matrix4() },
   uReflOn: { value: 1 },
+  uBump: { value: 1 },
 };
 
 const COMMON = /* glsl */`
-uniform sampler2D uNoise; uniform float uTime;
+uniform sampler2D uNoise; uniform float uTime; uniform float uBump;
 varying vec3 vWP; varying vec2 vM; varying float vUp;
 vec4 N(vec2 p){ return texture2D(uNoise,p); }
 float hash(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); }
@@ -267,7 +272,7 @@ function patch(mat, kind, wet) {
         { vec3 c=vColor.rgb; c=mix(vec3(dot(c,vec3(.3,.6,.1))),c,.62); surf(vM,c,gH,gR); wear(vM,c,${{ glass: '.35', flat: '.6', ground: '.7', paving: '.8' }[kind] || '1.'}); diffuseColor.rgb=c; }`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=gR;')
       .replace('#include <normal_fragment_maps>', /* glsl */`
-        { vec2 dx=dFdx(vM),dy=dFdy(vM); float hx,hy,rr; vec3 cc=vec3(1.);
+        if(uBump>.5){ vec2 dx=dFdx(vM),dy=dFdy(vM); float hx,hy,rr; vec3 cc=vec3(1.);
           surf(vM+dx,cc,hx,rr); surf(vM+dy,cc,hy,rr);
           vec3 sx=dFdx(vWP),sy=dFdy(vWP); vec3 Nw=inverseTransformDirection(normal,viewMatrix);
           vec3 R1=cross(sy,Nw),R2=cross(Nw,sx); float det=dot(sx,R1);
@@ -321,7 +326,10 @@ export function makeSky() {
         float n=texture2D(uNoise,p*.075+t).r*.6+texture2D(uNoise,p*.21-t*.7).b*.27+texture2D(uNoise,p*.55+t).g*.13;
         vec3 hi=mix(vec3(.235,.30,.345),vec3(.44,.525,.58),smoothstep(.25,.8,n));
         vec3 c=mix(uFog,hi,smoothstep(.02,.42,y));
-        gl_FragColor=vec4(c,1.); }`,
+        gl_FragColor=vec4(c,1.);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }`,
   });
   const m = new THREE.Mesh(new THREE.SphereGeometry(400, 32, 20), mat);
   m.renderOrder = -10; m.frustumCulled = false;

@@ -3,8 +3,9 @@
 <head>
 <meta charset="utf-8">
 <title>ÅNGSTRÖM</title>
-<meta name="claude:search" content="ÅNGSTRÖM, a first-person walkable 3D city scene in the browser. Explore a foggy, dystopian Nordic street corner at dusk: a decaying corner building, brutalist towers, neon signs, wet asphalt and surveillance cameras. A Half-Life 2 style walking simulator made with three.js.">
+<meta name="claude:search" content="ÅNGSTRÖM, a first-person walkable 3D city scene in the browser. Explore a foggy, dystopian Nordic street corner at dusk: a decaying corner building, brutalist towers, neon signs, wet asphalt and surveillance cameras. A Half-Life 2 style walking simulator made with three.js. Works in VR headsets through WebXR.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<script>if(location.protocol==='http:'&&!/^(localhost|127\.|\[::1)/.test(location.hostname))location.replace(location.href.replace('http:','https:'))</script>
 <style>
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;overflow:hidden;background:#141a1e;color:#e6eceb;font:16px/1.4 "Helvetica Neue",Helvetica,Arial,sans-serif}
@@ -20,6 +21,7 @@ h1{margin:0 0 28px;font-size:clamp(38px,7vw,84px);line-height:1;font-weight:700;
 #hint{position:fixed;left:50%;bottom:32px;transform:translateX(-50%);max-width:calc(100% - 32px);padding:8px 14px;background:rgba(9,13,15,.6);font-size:14px;opacity:0;transition:opacity .8s;pointer-events:none;text-align:center}
 #hint.on{opacity:1}
 #err{position:fixed;inset:0;display:none;place-content:center;padding:24px;text-align:center;background:#141a1e}
+[hidden]{display:none!important}
 </style>
 <script type="importmap">{"imports":{"three":"./vendor/three/three.module.js","three/addons/":"./vendor/three/addons/"}}</script>
 </head>
@@ -28,10 +30,12 @@ h1{margin:0 0 28px;font-size:clamp(38px,7vw,84px);line-height:1;font-weight:700;
 <div id="menu">
   <h1>ÅNGSTRÖM</h1>
   <button id="play">Walk</button>
+  <button id="vr" hidden>Enter VR</button>
   <button id="reset">Return to the junction</button>
   <button id="q">Graphics <span id="quality">High</span></button>
   <button id="s">Sound <span id="sound">On</span></button>
   <p class="keys">WASD to move, mouse to look, Shift to run, Space to jump, C to crouch, R to reset, M to mute, Esc for this menu.</p>
+  <p class="keys" id="vrkeys" hidden>In VR: left stick to walk (grip to run), right stick to turn, hold and release the trigger or pinch to jump to a spot, B to return to the junction.</p>
 </div>
 <div id="hint">WASD and mouse. If the pointer is not captured, drag to look.</div>
 <div id="err"></div>
