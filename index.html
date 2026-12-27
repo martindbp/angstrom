@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>ÅNGSTRÖM</title>
+<meta name="claude:search" content="ÅNGSTRÖM, a first-person walkable 3D city scene in the browser. Explore a foggy, dystopian Nordic street corner at dusk: a decaying corner building, brutalist towers, neon signs, wet asphalt and surveillance cameras. A Half-Life 2 style walking simulator made with three.js.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:#141a1e;color:#e6eceb;font:16px/1.4 "Helvetica Neue",Helvetica,Arial,sans-serif}
+#view{position:fixed;inset:0;width:100%;height:100%;display:block;outline:0;touch-action:none;opacity:0;transition:opacity 1.4s}
+.ready #view{opacity:1}
+#menu{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:flex-end;padding:clamp(24px,6vw,84px);background:linear-gradient(90deg,rgba(9,13,15,.82),rgba(9,13,15,.35) 42%,transparent 70%);transition:opacity .35s,visibility .35s}
+#menu.off{opacity:0;visibility:hidden}
+h1{margin:0 0 28px;font-size:clamp(38px,7vw,84px);line-height:1;font-weight:700;letter-spacing:.02em}
+#menu button{display:block;min-height:44px;padding:6px 0;border:0;background:none;color:#b9c5c6;font:500 20px/1.2 inherit;font-family:inherit;text-align:left;cursor:pointer}
+#menu button:hover,#menu button:focus-visible{color:#ff9d4d;outline:0}
+#menu button span{color:#7fded0;margin-left:10px}
+.keys{margin:26px 0 0;color:#93a1a4;font-size:14px;max-width:46ch}
+#hint{position:fixed;left:50%;bottom:32px;transform:translateX(-50%);max-width:calc(100% - 32px);padding:8px 14px;background:rgba(9,13,15,.6);font-size:14px;opacity:0;transition:opacity .8s;pointer-events:none;text-align:center}
+#hint.on{opacity:1}
+#err{position:fixed;inset:0;display:none;place-content:center;padding:24px;text-align:center;background:#141a1e}
+</style>
+<script type="importmap">{"imports":{"three":"./vendor/three/three.module.js","three/addons/":"./vendor/three/addons/"}}</script>
+</head>
+<body>
+<canvas id="view" tabindex="0" aria-label="3D view of the city"></canvas>
+<div id="menu">
+  <h1>ÅNGSTRÖM</h1>
+  <button id="play">Walk</button>
+  <button id="reset">Return to the junction</button>
+  <button id="q">Graphics <span id="quality">High</span></button>
+  <button id="s">Sound <span id="sound">On</span></button>
+  <p class="keys">WASD to move, mouse to look, Shift to run, Space to jump, C to crouch, R to reset, M to mute, Esc for this menu.</p>
+</div>
+<div id="hint">WASD and mouse. If the pointer is not captured, drag to look.</div>
+<div id="err"></div>
+<script>addEventListener('error',function(e){var d=document.getElementById('err');if(document.body.classList.contains('ready'))return;d.style.display='grid';d.textContent=location.protocol==='file:'?'Browsers block modules opened from disk. Run ./serve.sh in this folder and open http://localhost:8080':'The scene could not start: '+(e.message||'a file failed to load')+'. It needs WebGL 2.'},true)</script>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
