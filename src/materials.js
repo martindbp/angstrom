@@ -1,6 +1,8 @@
 // Procedural surfaces. Every wall, trim and ground material is a MeshStandardMaterial
 // whose colour, bump and roughness are computed in the fragment shader from uv in METRES.
 import * as THREE from 'three';
+import { markings } from './plan.js';
+const gl = (v) => { const t = String(+v.toFixed(4)); return t.includes('.') ? t : t + '.'; };
 
 export const FOG = { color: new THREE.Color('#8496a1'), density: 0.0072 };
 // In a headset there is no post pass, so the colour grade runs per material (three's custom tone mapping hook).
@@ -232,13 +234,7 @@ void surf(vec2 p,inout vec3 c,out float h,out float r){
   float cr=1.-smoothstep(.0,.016,abs(N(p*.09).g-.5)); c*=1.-.5*cr;
   // markings
   float m=0.;
-  if(P.y>16.9&&P.y<19.5) m+=rect(P,vec4(-3.3,17.1,1.4,19.2))*step(.46,fract(P.x/.95+.1));
-  if(P.x>18.2&&P.x<21.6) m+=rect(P,vec4(18.6,10.4,21.2,16.4))*step(.46,fract(P.y/.98));
-  m+=rect(P,vec4(24.,13.2,70.,13.34))*step(.55,fract(P.x/4.));
-  m+=rect(P,vec4(3.,13.2,17.,13.34))*step(.55,fract(P.x/4.));
-  m+=rect(P,vec4(-60.,13.2,-7.,13.34))*step(.55,fract(P.x/4.));
-  m+=rect(P,vec4(1.6,-40.,1.74,9.))*step(.5,fract(P.y/4.));
-  m+=rect(P,vec4(-.95,22.,-.83,110.))*step(.6,fract(P.y/4.5));
+${markings.map((k) => `  m+=rect(P,vec4(${k.rect.map(gl)}))*step(${gl(k.on)},fract(P.${k.axis}/${gl(k.per)}+${gl(k.off)}));`).join('\n')}
   m*=smoothstep(.26,.50,b.g*.5+d.r*.3+a.r*.25);
   c=mix(c,vec3(.50,.51,.49),clamp(m,0.,1.)*.85);
   float w=smoothstep(.575,.70,wetness(p));

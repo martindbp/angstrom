@@ -34,6 +34,8 @@ There is no build step. JavaScript modules need to be served over http:
 
 | File | Contents |
 | --- | --- |
+| `data/` | The world as data: city plan, building drawings, signs |
+| `src/plan.js` | Loads the data, keeps track of who owns what, moves blocks |
 | `src/build.js` | Geometry kit: façades with real openings, mouldings, balconies |
 | `src/city.js` | Street plan, buildings, towers, collision |
 | `src/materials.js` | Procedural surface shaders, fog, sky |
@@ -45,3 +47,9 @@ There is no build step. JavaScript modules need to be served over http:
 | `src/main.js` | Lighting, reflections, post-processing, input |
 
 three.js is included in `vendor/three` under its MIT license.
+
+## World tools
+
+`tools/serve.py` starts the World Desk, a local page with the city plan, building drawings, reference overlay and notes: http://localhost:8090/tools/desk.html
+
+`tools/plan.py widen north 3 ne` drafts a change to the plan and reports what follows, what adapts and what conflicts. Then `tools/plan.py apply` or `discard`. Reports and measurements need Chrome.

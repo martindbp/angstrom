@@ -3,6 +3,7 @@
 //   - one light colour per vertex: sky occlusion, soft sun and every lamp
 // and re-cut into spatial chunks, so drawing it costs about one texture fetch per pixel and no lights.
 import * as THREE from 'three';
+import { markings as lines } from './plan.js';
 import { COMMON, WEAR, KIND, shared } from './materials.js';
 
 // metres covered by one tile; mirrored repeat hides the seams
@@ -36,12 +37,10 @@ function bakeTextures(renderer, size, tints) {
 }
 
 // lane markings as thin geometry, matching the ones the full road shader draws
-function markings(add) {
+function paint(add) {
   const q = (x0, s0, x1, s1) => add([[x0, 0.012, -s0], [x1, 0.012, -s0], [x1, 0.012, -s1], [x0, 0.012, -s1]], [[x0, s0], [x1, s0], [x1, s1], [x0, s1]]);
   const run = (a, b, per, from, off, f) => { for (let k = Math.floor(a / per + off) - 1; (k - off) * per < b; k++) { const l = Math.max(a, (k - off + from) * per), r = Math.min(b, (k - off + 1) * per); if (r - l > 0.05) f(l, r); } };
-  run(-3.3, 1.4, 0.95, 0.46, 0.1, (a, b) => q(a, 17.1, b, 19.2)); run(10.4, 16.4, 0.98, 0.46, 0, (a, b) => q(18.6, a, 21.2, b));
-  for (const [a, b] of [[24, 62], [3, 17], [-30, -7]]) run(a, b, 4, 0.55, 0, (l, r) => q(l, 13.2, r, 13.34));
-  run(-31, 9, 4, 0.5, 0, (l, r) => q(1.6, l, 1.74, r)); run(22, 106, 4.5, 0.6, 0, (l, r) => q(-0.95, l, -0.83, r));
+  for (const { rect: [x0, s0, x1, s1], axis, per, on, off } of lines) axis === 'x' ? run(x0, x1, per, on, off, (a, b) => q(a, s0, b, s1)) : run(s0, s1, per, on, off, (a, b) => q(x0, a, x1, b));
 }
 
 // flatten every mesh to independent quads and triangles, cutting big ones so that light can vary across them
@@ -70,7 +69,7 @@ function collect(meshes) {
       for (let k = 0; k < 3; k++) sum[k] += C[k]; sum[3]++; (isQuad ? quad : push)(id.map((q) => v3(p, q)), id.map((q) => v3(n, q)), id.map(v2), C, kind, layer); i += isQuad ? 6 : 3;
     }
   }
-  markings((P, U) => quad(P, Array(4).fill([0, 1, 0]), U, [0.25, 0.25, 0.25], 'paint', LAYERS.indexOf('paint')));
+  paint((P, U) => quad(P, Array(4).fill([0, 1, 0]), U, [0.25, 0.25, 0.25], 'paint', LAYERS.indexOf('paint')));
   const tints = {}; for (const k in sums) tints[k] = sums[k].slice(0, 3).map((v) => Math.max(0.02, v / sums[k][3])); return { prims: out, tints };
 }
 

@@ -1,6 +1,7 @@
 // Street furniture, cables, neon, cameras.
 import * as THREE from 'three';
 import { T, solidBox, glows, lights } from './city.js';
+import { within, watch, at, faces, signs as SIGNS } from './plan.js';
 import { rnd, pick } from './build.js';
 
 function canvasTex(w, h, draw) {
@@ -44,7 +45,8 @@ function railing(B, x0, s0, x1, s1, y0, h, c, step = 1.6, bars = 2, r = 0.028) {
 }
 
 export function buildProps(B) {
-  const group = new THREE.Group(), anim = [], y0 = 0.14;
+  const group = new THREE.Group(), anim = [], y0 = 0.14; watch(group.children, (m, dx, ds) => { m.position.x += dx; m.position.z -= ds; });
+  within('ne.pavement', () => {
   // ---- electrical cabinets, barriers, blocks outside the corner building
   for (const [x, w, h] of [[10.0, 1.15, 1.65], [11.25, 1.2, 1.85]]) {
     const c = '#6b7472'; B.box('metal', w, h, 0.75, T(x, y0 + 0.12 + h / 2, 18.0), c); B.box('stone', w + 0.06, 0.14, 0.8, T(x, y0 + 0.07, 18), '#4a4e4e'); B.box('metal', w + 0.1, 0.07, 0.86, T(x, y0 + h + 0.14, 18), '#5d6c70');
@@ -67,49 +69,60 @@ export function buildProps(B) {
   B.tube('metal', [[28.7, 0.1, -19.9], [28.45, 10, -20.1], [28.25, 20.5, -20.3]], 0.13, 10, '#1b2022'); B.box('metal', 0.55, 0.8, 0.4, T(28.45, 9.2, 19.7), '#2a3133'); B.lathe('flat', [[0.35, -0.06], [0.42, 0], [0.35, 0.06]], 16, T(28.5, 8.2, 19.9), '#0c0d0e'); solidBox(28.7, 19.9, 0.3, 0.3);
   // ramp with parapet and railing in front of the white building
   B.box('concrete', 24, 0.75, 0.35, T(41.5, y0 + 0.37, 17.4), '#5b6364'); railing(B, 29.5, 17.4, 53.5, 17.4, y0 + 0.75, 0.75, '#39474a', 1.7); solidBox(41.5, 17.4, 24, 0.4); railing(B, 29.5, 17.4, 29.5, 19.3, y0, 1.1, '#39474a', 1);
+  }, 'street things');
   // ---- near right: wooden barrier, slatted bin, cameras, lit sign
+  within('se.pavement', () => {
   { const M = (a, y, d, rx = 0) => T(14.0, 0, 7.6, -0.6).multiply(new THREE.Matrix4().makeTranslation(a, y, d)).multiply(new THREE.Matrix4().makeRotationX(rx));
     for (const k of [-1, 1]) { for (let i = 0; i < 7; i++) B.box('wood', 0.2, 0.78, 0.03, M(-0.78 + i * 0.26, y0 + 0.62, k * 0.2, -k * 0.2), i % 3 ? '#5b5142' : '#443b30'); for (const v of [0.35, 0.9]) B.box('wood', 1.75, 0.09, 0.05, M(0, y0 + v, k * (0.27 - v * 0.13), -k * 0.2), '#4b4133'); for (const q of [-1, 1]) B.box('wood', 0.08, 1.12, 0.06, M(q * 0.85, y0 + 0.54, k * 0.22, -k * 0.2), '#4b4133'); } solidBox(14.0, 7.6, 1.8, 0.6, -0.6); }
   { const x = 13.2, s = 5.3; for (let i = 0; i < 22; i++) { const a = i / 22 * Math.PI * 2, p = (r, y) => [x + Math.cos(a) * r, y, -s + Math.sin(a) * r]; B.tube('metal', [p(0.27, y0 + 0.06), p(0.3, y0 + 0.5), p(0.33, y0 + 0.86), p(0.38, y0 + 0.95)], 0.021, 4, '#1c2624'); }
     B.cyl('flat', 0.24, 0.72, 16, T(x, y0 + 0.08, s), '#070908', 0.28); B.lathe('metal', [[0.31, 0], [0.35, 0], [0.35, 0.05], [0.31, 0.05]], 22, T(x, y0 + 0.84, s), '#1c2624'); solidBox(x, s, 0.7, 0.7); }
+  }, 'barrier and bin');
   const cams = [];
   const cctv = (x, y, s, wx, ws) => { B.box('metal', 0.32, 0.5, 0.14, T(wx, y - 0.1, ws, Math.atan2(x - wx, -(s - ws))), '#6b3a2c'); B.tube('metal', [[wx, y - 0.1, -ws], [(x + wx) / 2, y - 0.12, -(s + ws) / 2], [x, y - 0.05, -s], [x, y + 0.12, -s]], 0.045, 8, '#6b3a2c'); B.cable([wx, y - 0.25, -ws], [x, y, -s], 0.22, 0.014);
     const g = new THREE.Group(), body = new THREE.MeshStandardMaterial({ color: '#7d8688', roughness: 0.55 }), dk = new THREE.MeshStandardMaterial({ color: '#121516', roughness: 0.3 }), red = new THREE.MeshBasicMaterial({ color: new THREE.Color(6, 0.4, 0.2) });
     const add = (geo, m, a, b, c, rx = 0) => { const e = new THREE.Mesh(geo, m); e.position.set(a, b, c); e.rotation.x = rx; e.castShadow = true; g.add(e); }; add(new THREE.BoxGeometry(0.26, 0.24, 0.78), body, 0, 0, 0.12); add(new THREE.BoxGeometry(0.34, 0.035, 0.98), body, 0, 0.15, 0.18); add(new THREE.BoxGeometry(0.22, 0.2, 0.05), dk, 0, 0, 0.52); add(new THREE.CylinderGeometry(0.075, 0.085, 0.08, 16), dk, 0, 0.02, 0.56, Math.PI / 2); add(new THREE.SphereGeometry(0.022, 8, 6), red, 0.075, -0.07, 0.56);
     g.scale.setScalar(1.45); g.position.set(x, y + 0.3, -s); g.rotation.order = 'YXZ'; group.add(g); cams.push({ g, home: Math.atan2(-x, s - 6) }); };
-  cctv(17.1, 12.2, 8.3, 18.15, 7.15); cctv(16.8, 7.9, 8.2, 18.0, 7.1);
+  within('se.yellow', () => { cctv(17.1, 12.2, 8.3, 18.15, 7.15); cctv(16.8, 7.9, 8.2, 18.0, 7.1); }, 'cameras');
   const S = [];
-  S.push(sign(group, B, { icon: 'Å', x: 18.75, y: 7.0, s: 7.95, w: 0.85, h: 1.1, ry: -0.5, color: '#5fe8d2' }), sign(group, B, { text: 'BAR', x: 18.75, y: 6.1, s: 7.95, w: 0.85, h: 0.5, ry: -0.5, color: '#ffa336' })); B.bar('metal', [18.75, 7.7, -7.1], [18.75, 7.7, -8.1], 0.04, '#14181a');
-  // ---- neon down the north street and on the white building
-  const st = (o) => { S.push(sign(group, B, o)); for (const k of [-0.3, 0.3]) B.bar('metal', [o.x - o.w / 2, o.y + k * o.h, -o.s], [4.5, o.y + k * o.h, -o.s], 0.03, '#14181a'); };
-  st({ text: 'KONDITORI', vertical: 1, x: 3.0, y: 9.0, s: 35.5, w: 0.75, h: 3.9, color: '#5fe8dc' }); st({ text: 'BIO 88', x: 2.7, y: 6.2, s: 36.8, w: 1.7, h: 0.75, color: '#ff8a34' }); st({ text: 'CITADELL', x: 2.7, y: 4.35, s: 39, w: 2.0, h: 0.62, color: '#0f7d74', bg: '#d8fff6', power: 1.7 }); st({ text: 'TOBAK', x: 2.9, y: 3.2, s: 42, w: 1.4, h: 0.6, color: '#ffb52e', solid: 1, power: 2.0 });
-  st({ text: 'HOTELL', vertical: 1, x: 3.1, y: 8.5, s: 63, w: 0.8, h: 3.6, color: '#ff6a4a', flick: 1 });
-  S.push(sign(group, B, { icon: '✚', x: 29.7, y: 5.6, s: 19.9, w: 0.95, h: 1.5, ry: -0.3, color: '#5ff0c8' })); B.bar('metal', [29.7, 6.5, -21], [29.7, 6.5, -19.9], 0.04, '#14181a');
-  S.push(sign(group, B, { text: 'HOTELL', vertical: 1, x: 47.4, y: 8.4, s: 19.7, w: 0.85, h: 4.0, ry: -0.35, color: '#ff8a2e', power: 3.4, flick: 1 }), sign(group, B, { text: 'ÅNGSTRÖM', x: 49.6, y: 7.2, s: 19.6, w: 3.1, h: 0.75, ry: -0.35, color: '#ff9436', power: 3 })); for (const v of [6.8, 10]) B.bar('metal', [47.4, v, -21.2], [47.4, v, -19.7], 0.04, '#14181a'); B.bar('metal', [47.0, 0.1, -19.4], [47.0, 11.5, -19.4], 0.08, '#1b2022', 8);
-  lights.push({ p: [47.2, 8.4, -19.2], color: '#ff7a2c', intensity: 60, dist: 14, tag: 'hotel' }, { p: [2.9, 7.4, -34.6], color: '#4fdccb', intensity: 12, dist: 11 }, { p: [2.6, 5.2, -36.2], color: '#ff8a34', intensity: 10, dist: 10 }, { p: [29.9, 5.3, -18.9], color: '#58e6bf', intensity: 8, dist: 8 }, { p: [17.8, 6.7, -9.2], color: '#63d8c4', intensity: 5, dist: 7 });
+  // every sign hangs on a façade by address: u along the wall, v up, out from it (slide = hung further along than its fixing)
+  for (const o of SIGNS) within(o.on, () => {
+    const { F, U } = faces[o.on], P = (v, d, slide = 0) => F.spot(U(o.u), v, d, slide), [x, y, z] = P(o.v, o.out, o.slide); S.push(sign(group, B, { ...o, x, y, s: -z, ry: o.ry || 0 })); o.world = at(o.on.split('.')[0], [x, y, z]);
+    if (o.bars === 'side') for (const k of [-0.3, 0.3]) { const v = y + k * o.h; B.bar('metal', [x - o.w / 2, v, z], P(v, -0.1), 0.03, '#14181a'); }
+    for (const [v, d0, d1] of o.brackets || []) B.bar('metal', P(v, d0), P(v, d1), 0.04, '#14181a');
+    if (o.light) { const { d, ...l } = o.light; lights.push({ ...l, p: [x + d[0], y + d[1], z + d[2]] }); }
+  }, 'sign ' + o.id);
+  within('ne.white', () => B.bar('metal', [47.0, 0.1, -19.4], [47.0, 11.5, -19.4], 0.08, '#1b2022', 8), 'sign post');
   // caged lamp by a west door
-  B.box('glow', 0.14, 0.24, 0.14, T(4.2, 2.7, 27.8), [5, 2.6, 0.9]); glows.push({ p: [4.1, 2.7, -27.8], color: '#ff9a42', size: 1.6 }); lights.push({ p: [3.6, 2.7, -27.8], color: '#ff9440', intensity: 9, dist: 8 });
+  within('ne.horn', () => { B.box('glow', 0.14, 0.24, 0.14, T(4.2, 2.7, 27.8), [5, 2.6, 0.9]); glows.push({ p: [4.1, 2.7, -27.8], color: '#ff9a42', size: 1.6 }); lights.push({ p: [3.6, 2.7, -27.8], color: '#ff9440', intensity: 9, dist: 8 }); }, 'lamp');
   // ---- left side: lamp post, dumpsters, signs
+  within('nw.pavement', () => {
   { const x = -3.9, s = 21.8; B.tube('metal', [[x, y0, -s], [x, 5.2, -s], [x + 0.08, 5.9, -s], [x + 0.35, 6.4, -s], [x + 0.8, 6.65, -s], [x + 2.6, 6.7, -s]], 0.06, 8, '#4b5557'); B.cyl('metal', 0.1, 1.2, 10, T(x, y0, s), '#454e50'); B.box('metal', 0.75, 0.12, 0.26, T(x + 2.8, 6.68, s), '#5a6466'); B.box('flat', 0.6, 0.02, 0.2, T(x + 2.8, 6.61, s), '#aab4b0'); solidBox(x, s, 0.2, 0.2); }
   for (const s of [44, 66, 88]) { const x = -3.9; B.tube('metal', [[x, y0, -s], [x, 6, -s], [x + 0.5, 6.6, -s], [x + 2.4, 6.7, -s]], 0.06, 6, '#4b5557'); B.box('glow', 0.7, 0.06, 0.26, T(x + 2.6, 6.66, s), [2.6, 1.9, 1.1]); glows.push({ p: [x + 2.6, 6.5, -s], color: '#ffb468', size: 3, alpha: 0.6 }); solidBox(x, s, 0.2, 0.2); }
-  dumpster(B, -4.85, 24.6, Math.PI / 2, '#525d5f'); dumpster(B, 2.9, 29.6, Math.PI / 2, '#333c3e'); dumpster(B, 14.4, -7, Math.PI / 2, '#39463f');
+  }, 'lamps');
+  within('nw.pavement', () => dumpster(B, -4.85, 24.6, Math.PI / 2, '#525d5f'), 'dumpster'); within('ne.pavement', () => dumpster(B, 2.9, 29.6, Math.PI / 2, '#333c3e'), 'dumpster'); within('se.pavement', () => dumpster(B, 14.4, -7, Math.PI / 2, '#39463f'), 'dumpster');
+  within('ne.pavement', () => {
   { const x = 2.05, s = 19.9; B.bar('metal', [x, y0, -s], [x, 2.75, -s], 0.035, '#7a5a42', 8); solidBox(x, s, 0.1, 0.1); // no-stopping sign
     const t = canvasTex(256, 256, (g) => { g.fillStyle = '#7e1f1a'; g.beginPath(); g.arc(128, 128, 127, 0, 7); g.fill(); g.fillStyle = '#1f3352'; g.beginPath(); g.arc(128, 128, 98, 0, 7); g.fill(); g.strokeStyle = '#7e1f1a'; g.lineWidth = 26; g.beginPath(); g.moveTo(58, 58); g.lineTo(198, 198); g.moveTo(198, 58); g.lineTo(58, 198); g.stroke(); });
     const m = new THREE.Mesh(new THREE.CircleGeometry(0.33, 28), new THREE.MeshStandardMaterial({ map: t, roughness: 0.6 })); m.position.set(x, 2.55, -s + 0.05); m.rotation.y = 0.15; group.add(m); B.lathe('metal', [[0, 0], [0.34, 0], [0.34, 0.015], [0, 0.015]], 24, T(x, 2.55, s, 0.15).multiply(new THREE.Matrix4().makeRotationX(Math.PI / 2)), '#4a4f50'); }
+  }, 'no-stopping sign');
   // ---- paper on doors and walls
   const paper = (x, y, s, ry, w, h, k) => { const [bg, ink] = pick([['#8c8a7c', '#23211f'], ['#7a2f22', '#d9cfb2'], ['#2f5560', '#d2d6c8'], ['#a18a4c', '#1c1a16']]), big = pick(['LYD', '§ 14', 'ÅNGA', '03:00', 'TYST', 'NEJ']);
     const t = canvasTex(192, 270, (g) => { g.fillStyle = bg; g.fillRect(0, 0, 192, 270); g.fillStyle = ink; g.font = `800 58px ${FONT}`; g.textAlign = 'center'; g.fillText(big, 96, 90, 176); for (let i = 0; i < 6; i++) g.fillRect(20, 130 + i * 16, rnd(80, 150), 6); g.fillStyle = 'rgba(20,24,24,.35)'; for (let i = 0; i < 40; i++) g.fillRect(rnd(192), rnd(270), rnd(3, 30), rnd(2, 12)); g.clearRect(rnd(100, 170), 0, 90, rnd(20, 60)); });
     const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshStandardMaterial({ map: t, roughness: 0.95, alphaTest: 0.5 })); m.position.set(x, y, -s); m.rotation.set(0, ry, rnd(-0.05, 0.05), 'YXZ'); m.receiveShadow = true; group.add(m); };
-  paper(14.75, 1.5, 20.88, 0, 0.5, 0.7); paper(15.1, 0.95, 20.87, 0, 0.42, 0.6); paper(19.6, 1.45, 20.88, 0, 0.5, 0.7); paper(10.7, 1.35, 21.28, 0, 0.35, 0.5); paper(11.0, 1.2, 17.575, 0, 0.32, 0.45); paper(9.75, 1.4, 17.575, 0, 0.26, 0.36);
-  paper(15.33, 1.6, 3.2, -Math.PI / 2, 0.55, 0.8); paper(15.33, 1.5, 2.5, -Math.PI / 2, 0.55, 0.8); paper(4.4 - 0.14, 1.6, 31, -Math.PI / 2, 0.5, 0.7); for (let i = 0; i < 4; i++) paper(-6.86, 1.6, -4 - i * 0.7, Math.PI / 2, 0.55, 0.8);
+  within('ne.horn', () => { paper(14.75, 1.5, 20.88, 0, 0.5, 0.7); paper(15.1, 0.95, 20.87, 0, 0.42, 0.6); paper(19.6, 1.45, 20.88, 0, 0.5, 0.7); paper(10.7, 1.35, 21.28, 0, 0.35, 0.5); paper(11.0, 1.2, 17.575, 0, 0.32, 0.45); paper(9.75, 1.4, 17.575, 0, 0.26, 0.36); }, 'papers');
+  within('se.yellow', () => { paper(15.33, 1.6, 3.2, -Math.PI / 2, 0.55, 0.8); paper(15.33, 1.5, 2.5, -Math.PI / 2, 0.55, 0.8); }, 'papers'); within('ne.horn', () => paper(4.4 - 0.14, 1.6, 31, -Math.PI / 2, 0.5, 0.7), 'paper north'); within('sw.k1', () => { for (let i = 0; i < 4; i++) paper(-6.86, 1.6, -4 - i * 0.7, Math.PI / 2, 0.55, 0.8); }, 'papers');
   // litter
-  for (let i = 0; i < 70; i++) { const a = rnd(-4, 24), s = rnd(3, 20.5), w = a > 1.6 && s > 16.6 ? 0.147 : 0.006; if (s < 11 && a > 9) continue; B.box('flat', rnd(0.04, 0.2), 0.012, rnd(0.04, 0.14), T(a, w, s, rnd(6)), pick(['#6d6c62', '#3e3a30', '#565c5c', '#2c2a25'])); }
+  within('street.litter', () => { const [kx, , kz] = at('ne', [1.6, 0, -16.6]); for (let i = 0; i < 70; i++) { const a = rnd(-4, 24), s = rnd(3, 20.5), w = a > kx && s > -kz ? 0.147 : 0.006; if (s < 11 && a > 9) continue; B.box('flat', rnd(0.04, 0.2), 0.012, rnd(0.04, 0.14), T(a, w, s, rnd(6)), pick(['#6d6c62', '#3e3a30', '#565c5c', '#2c2a25'])); } });
   // ---- cables
-  const j = [10.7, 11.5, -20.6], e = [17.6, 14.7, -7.9];
-  B.cable([e[0], 14.75, e[2]], j, 1.25, 0.03); B.cable([e[0] + 0.1, 14.6, e[2]], [j[0] - 0.3, 11.4, j[2]], 1.55, 0.025); B.cable([e[0] - 0.1, 14.5, e[2] - 0.1], [j[0] + 0.3, 11.35, j[2]], 1.95, 0.025);
-  B.cable([-5.0, 16.4, -20.5], [4.6, 11.0, -22.6], 0.9, 0.03); B.cable([-5.5, 7.9, -24], [4.3, 9.4, -27.3], 0.9); B.cable([-5.5, 7.7, -24], [4.0, 9.2, -27.4], 1.2); B.cable([-5.5, 7.5, -24], [4.0, 9.1, -27.2], 1.55);
-  B.box('metal', 0.35, 0.9, 0.6, T(-5.45, 7.6, 24), '#22282a'); B.box('metal', 0.5, 0.8, 0.5, T(4.1, 9.2, 27.3), '#2a3133');
-  B.cable([-5.5, 14.2, -30], [4, 15.8, -33], 1.0); B.cable([-5.5, 15.2, -38], [4, 14.4, -40], 1.1); B.cable([-5.5, 9.5, -42], [4, 8, -40], 1.2); for (let i = 0; i < 9; i++) B.cable([-5.6, rnd(7, 13), -(46 + i * 6.3)], [3.9, rnd(7, 13), -(45 + i * 6.3 + rnd(-3, 3))], rnd(0.6, 1.7), 0.02);
-  for (const v of [9.3, 9.0, 8.6]) { B.cable([28.4, v, -19.9], [47.1, v + 1.6, -19.4], 0.9, 0.022); B.cable([47.1, v + 1.6, -19.4], [61.8, v + 1, -16], 0.8, 0.022); } B.cable([28.4, 8.9, -20], [40.5, 12, -5.2], 1.5); B.cable([-7, 13, 4], [15.3, 13.5, 3], 1.6, 0.025); B.cable([-7, 9, 14], [15.3, 10.5, 12], 1.4, 0.022);
+  const strand = (za, a, zb, b, ...o) => B.cable(at(za, a), at(zb, b), ...o); // each end is fixed to something in its own zone
+  within('street.cables', () => {
+    const j = [10.7, 11.5, -20.6], e = [17.6, 14.7, -7.9];
+    strand('se', [e[0], 14.75, e[2]], 'ne', j, 1.25, 0.03); strand('se', [e[0] + 0.1, 14.6, e[2]], 'ne', [j[0] - 0.3, 11.4, j[2]], 1.55, 0.025); strand('se', [e[0] - 0.1, 14.5, e[2] - 0.1], 'ne', [j[0] + 0.3, 11.35, j[2]], 1.95, 0.025);
+    for (const [a, b, ...o] of [[[-5.0, 16.4, -20.5], [4.6, 11.0, -22.6], 0.9, 0.03], [[-5.5, 7.9, -24], [4.3, 9.4, -27.3], 0.9], [[-5.5, 7.7, -24], [4.0, 9.2, -27.4], 1.2], [[-5.5, 7.5, -24], [4.0, 9.1, -27.2], 1.55], [[-5.5, 14.2, -30], [4, 15.8, -33], 1.0], [[-5.5, 15.2, -38], [4, 14.4, -40], 1.1], [[-5.5, 9.5, -42], [4, 8, -40], 1.2]]) strand('nw', a, 'ne', b, ...o);
+    for (let i = 0; i < 9; i++) strand('nw', [-5.6, rnd(7, 13), -(46 + i * 6.3)], 'ne', [3.9, rnd(7, 13), -(45 + i * 6.3 + rnd(-3, 3))], rnd(0.6, 1.7), 0.02);
+    for (const v of [9.3, 9.0, 8.6]) { strand('ne', [28.4, v, -19.9], 'ne', [47.1, v + 1.6, -19.4], 0.9, 0.022); strand('ne', [47.1, v + 1.6, -19.4], 'e', [61.8, v + 1, -16], 0.8, 0.022); }
+    strand('ne', [28.4, 8.9, -20], 'se', [40.5, 12, -5.2], 1.5); strand('sw', [-7, 13, 4], 'se', [15.3, 13.5, 3], 1.6, 0.025); strand('sw', [-7, 9, 14], 'se', [15.3, 10.5, 12], 1.4, 0.022);
+  });
+  within('nw.k1', () => B.box('metal', 0.35, 0.9, 0.6, T(-5.45, 7.6, 24), '#22282a'), 'junction box'); within('ne.horn', () => B.box('metal', 0.5, 0.8, 0.5, T(4.1, 9.2, 27.3), '#2a3133'), 'junction box');
   return { group, anim, cams, signs: S };
 }

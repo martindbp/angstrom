@@ -10,13 +10,14 @@ export function col(c, k = 1) {
   return k === 1 ? v : v.map((x) => x * k);
 }
 let seed = 1337;
+export const seedState = () => seed, setSeed = (s) => { seed = s; };
 export const rnd = (a = 1, b) => {
   seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
   const r = seed / 4294967296; return b === undefined ? r * a : a + r * (b - a);
 };
 export const pick = (a) => a[Math.floor(rnd() * a.length)];
 
-class Buf { constructor() { this.p = []; this.n = []; this.uv = []; this.c = []; this.i = []; } }
+class Buf { constructor() { this.p = []; this.n = []; this.uv = []; this.c = []; this.i = []; this.runs = []; } }
 
 export class Batch {
   constructor() { this.b = {}; }
@@ -168,6 +169,8 @@ export class Facade {
     const ax = a.x + ma[0] * d, as = a.s + ma[1] * d, bx = b.x + mb[0] * d, bs = b.s + mb[1] * d;
     return [ax + (bx - ax) * f, v, -(as + (bs - as) * f)];
   }
+  // straight out from the wall at u, ignoring the mitred corners that pos() follows
+  spot(u, v, d, slide = 0) { const i = this.seg(u), [x, y, z] = this.pos(u, v, 0, i), [nx, ns] = this.sn[i]; return [x + nx * d - ns * slide, y, z - ns * d - nx * slide]; }
   nor(u, i = this.seg(u)) {
     const f = (u - this.cum[i]) / (this.cum[i + 1] - this.cum[i]), n = this.sn[i];
     const e = (k) => { if (!this.v[k].smooth || (!this.v[k - 1]?.smooth && !this.v[k + 1]?.smooth)) return n; const m = this.mit[k], l = Math.hypot(...m); return [m[0] / l, m[1] / l]; };
