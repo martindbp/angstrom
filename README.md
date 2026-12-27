@@ -16,6 +16,12 @@ WASD to move, mouse to look, Shift to run, Space to jump, C to crouch, R to retu
 
 Open the page in a headset browser (or a desktop browser with a connected headset) and choose **Enter VR**. Left stick walks, grip runs, right stick snap-turns. Hold the trigger or pinch to aim a jump and release to go. B returns to the start. You can also just walk around your room. In VR the scene renders without reflections and post-processing.
 
+### Mobile renderer
+
+Two renderers share the same city. **Full** computes surfaces and lights per pixel. **Mobile**, for standalone headsets and phones, bakes them once at load: every surface into a texture array, all lighting into the vertices. It then draws spatial chunks with about one texture fetch per pixel. Headset and phone browsers start in Mobile; everything else starts in Full.
+
+Switch at any time under **Settings** in the menu, or in the headset with X or Y (left-hand pinch with hand tracking). The *Smooth*, *Balanced* and *Sharp* presets set the detail distance, texture size, wet sheen, halos, mist, foveation, refresh rate and resolution, and each can be changed on its own. Choices are remembered. `?mode=mobile` or `?mode=full` in the address forces one.
+
 ## Run locally
 
 There is no build step. JavaScript modules need to be served over http:
@@ -33,6 +39,8 @@ There is no build step. JavaScript modules need to be served over http:
 | `src/materials.js` | Procedural surface shaders, fog, sky |
 | `src/props.js` | Street furniture, cables, neon, cameras |
 | `src/player.js`, `src/audio.js` | Movement and synthesised sound |
+| `src/mobile.js` | Baked mobile renderer |
+| `src/settings.js`, `src/panel.js` | Options, presets and the in-headset panel |
 | `src/vr.js` | WebXR rig, walking and teleport |
 | `src/main.js` | Lighting, reflections, post-processing, input |
 

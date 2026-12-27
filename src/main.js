@@ -9,6 +9,9 @@ import { buildCity, glows, lights } from './city.js';
 import { buildProps } from './props.js';
 import { Player } from './player.js';
 import { VR } from './vr.js';
+import { MobileCity } from './mobile.js';
+import { Settings, DEFS } from './settings.js';
+import { Panel } from './panel.js';
 import { makeAudio } from './audio.js';
 
 const $ = (id) => document.getElementById(id);
@@ -22,9 +25,9 @@ const player = new Player(camera), audio = makeAudio();
 
 // ---- world
 const { B, G } = buildCity(), props = buildProps(B), ground = new THREE.Group();
-for (const m of B.meshes()) scene.add(m);
-for (const m of G.meshes()) { m.castShadow = false; ground.add(m); }
-const sky = makeSky(); scene.add(sky, ground, props.group);
+const full = new THREE.Group(), static_ = [...B.meshes()]; full.add(...static_);
+for (const m of G.meshes()) { m.castShadow = false; ground.add(m); static_.push(m); }
+const sky = makeSky(); full.add(ground); scene.add(sky, full, props.group);
 
 // ---- light: overcast dusk
 { const env = new THREE.Scene(); env.add(new THREE.Mesh(new THREE.SphereGeometry(50, 32, 16), new THREE.ShaderMaterial({ side: THREE.BackSide, vertexShader: 'varying vec3 d; void main(){ d=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
@@ -84,17 +87,18 @@ const grade = new ShaderPass({ uniforms: { tDiffuse: { value: null }, uT: { valu
 // ---- sizing with adaptive resolution
 let auto = true, ratio = Math.min(devicePixelRatio, 1.5), quality = 2;
 function resize() {
-  if (renderer.xr.isPresenting) return;
+  if (renderer.xr.isPresenting) return; const direct = settings.v.mode === 'mobile';
   const w = innerWidth, h = innerHeight; camera.aspect = w / h; camera.fov = w / h < 1 ? 74 : 61; camera.updateProjectionMatrix();
-  renderer.setPixelRatio(ratio); renderer.setSize(w, h, false); composer.setPixelRatio(ratio); composer.setSize(w, h);
+  renderer.setPixelRatio(ratio); renderer.setSize(w, h, false); pm.uniforms.uH.value = h * ratio; if (direct) return; composer.setPixelRatio(ratio); composer.setSize(w, h);
   mirror.setSize(Math.max(2, w * ratio * 0.5 | 0), Math.max(2, h * ratio * 0.5 | 0)); grade.uniforms.uR.value.set(w * ratio, h * ratio); pm.uniforms.uH.value = h * ratio;
 }
 addEventListener('resize', resize);
+const touchy = matchMedia('(pointer: coarse)').matches;
+const settings = new Settings(touchy || /OculusBrowser|Quest|Pico|Wolvic|Android/i.test(navigator.userAgent)), panel = new Panel(settings);
 function setQuality(q) { quality = q; ao.enabled = q > 0; shared.uReflOn.value = q > 0 ? 1 : 0; ratio = Math.min(devicePixelRatio, [0.7, 0.9, 1.2][q]); resize(); $('quality').textContent = ['Low', 'Medium', 'High'][q]; }
 
 // ---- input
 const menu = $('menu'), canvas = $('view'); let playing = false, dragging = null;
-const touchy = matchMedia('(pointer: coarse)').matches;
 function play() { playing = true; menu.classList.add('off'); $('hint').classList.add('on'); setTimeout(() => $('hint').classList.remove('on'), 7000); audio.start(); try { canvas.focus(); const p = !touchy && canvas.requestPointerLock?.(); p?.catch?.(() => {}); } catch { /* drag to look instead */ } }
 function pause() { if (vr.on) return; playing = false; player.keys.clear(); player.touch.set(0, 0); menu.classList.remove('off'); if (document.pointerLockElement) document.exitPointerLock(); }
 $('play').onclick = play; $('reset').onclick = () => { player.reset(); play(); }; $('q').onclick = () => { auto = false; setQuality((quality + 2) % 3); }; $('s').onclick = () => { $('sound').textContent = audio.toggle() ? 'Off' : 'On'; };
@@ -112,43 +116,52 @@ let last = performance.now(), acc = 0, frames = 0, t = 0;
 const aim = new THREE.Vector3(), eye = new THREE.Vector3();
 const step = (run) => audio.step(Math.random() < 0.3, run);
 
-// ---- headset: no post chain or mirror; standalone devices also drop bump mapping and light only from the nearest lamps
-let near = 0, litAt = -1;
+// ---- renderer choice. The mobile city is baked the first time it is needed.
+let mobile = null;
+const swapped = []; props.group.traverse((o) => { if (o.material?.isMeshStandardMaterial) { const m = o.material, b = new THREE.MeshBasicMaterial({ map: m.map, alphaTest: m.alphaTest, color: m.color.clone().multiplyScalar(0.33) }); swapped.push([o, m, b]); } });
+function applySettings(id) {
+  const v = settings.v, lite = v.mode === 'mobile', direct = lite || vr.on;
+  if (lite) { const xr = renderer.xr, was = xr.enabled, target = renderer.getRenderTarget(); xr.enabled = false; // bake with our own cameras, even mid-session
+    if (!mobile) { mobile = new MobileCity(renderer, static_, { lights, sun, fog: FOG.color }); scene.add(mobile.group); console.info('mobile city', JSON.stringify(mobile.stats)); for (const m of static_) m.geometry.dispose(); } mobile.textures(v.tex); mobile.sheen.value = v.sheen ? 1 : 0; xr.enabled = was; renderer.setRenderTarget(target); }
+  full.visible = !lite; if (mobile) mobile.group.visible = lite; for (const [o, a, b] of swapped) o.material = lite ? b : a; for (const p of points) p.visible = !lite; sun.visible = !lite;
+  sky.renderOrder = lite ? 4 : -10; const halo = !lite || v.halo, mist = !lite || v.mist; pg.setDrawRange(halo ? 0 : NG, (halo ? NG : 0) + (mist ? NM : 0)); pts.visible = halo || mist;
+  renderer.toneMapping = direct ? THREE.CustomToneMapping : THREE.NoToneMapping; renderer.toneMappingExposure = lite ? 0.92 : direct ? 0.98 : 1; shared.uReflOn.value = !direct && quality > 0 ? 1 : 0;
+  panel.fps.visible = vr.on && v.fps; $('fps').hidden = vr.on || !v.fps; $('q').hidden = lite; if (vr.on) vr.tune(); if (!id || id === 'mode') resize(); drawOptions();
+}
+function drawOptions() { const v = settings.v; for (const d of DEFS) { const b = $('set-' + d.id); b.querySelector('span').textContent = settings.text(d); b.hidden = d.lite && v.mode !== 'mobile' || (d.vr && $('vr').hidden); } }
+for (const d of DEFS) { const b = document.createElement('button'); b.id = 'set-' + d.id; b.append(d.label + ' ', document.createElement('span')); b.onclick = () => settings.cycle(d.id); $('options').append(b); }
+$('settings').onclick = () => { const o = $('options'); o.hidden = !o.hidden; $('settings').setAttribute('aria-expanded', String(!o.hidden)); };
+settings.listeners.push(applySettings);
+
+// ---- headset: drawn directly, without the post chain or mirror
 const vr = new VR(renderer, scene, camera, player, {
-  start(lite) {
-    playing = true; menu.classList.add('off'); audio.start(); near = lite ? 4 : 0; litAt = -1; points.forEach((p, i) => { p.visible = !near || i < near; });
-    shared.uReflOn.value = 0; shared.uBump.value = lite ? 0 : 1; renderer.toneMapping = THREE.CustomToneMapping; renderer.toneMappingExposure = 0.98;
-  },
-  end() {
-    near = 0; points.forEach((p, i) => { const l = lights[i]; p.visible = true; p.userData = l; p.position.set(...l.p); p.color.set(l.color); p.intensity = l.intensity; p.distance = l.dist; });
-    shared.uBump.value = 1; renderer.toneMapping = THREE.NoToneMapping; renderer.toneMappingExposure = 1; playing = false; menu.classList.remove('off'); setQuality(quality);
-  },
+  settings, panel,
+  start() { playing = true; menu.classList.add('off'); audio.start(); shared.uReflOn.value = 0; renderer.toneMapping = THREE.CustomToneMapping; renderer.toneMappingExposure = settings.v.mode === 'mobile' ? 0.92 : 0.98; panel.fps.visible = settings.v.fps; },
+  end() { playing = false; menu.classList.remove('off'); setQuality(quality); applySettings(); },
 });
 const vrButton = $('vr');
-vr.supported().then((ok) => { vrButton.hidden = $('vrkeys').hidden = !ok; });
-navigator.xr?.addEventListener?.('devicechange', () => vr.supported().then((ok) => { vrButton.hidden = $('vrkeys').hidden = !ok; }));
-vrButton.onclick = async () => { try { if (document.pointerLockElement) document.exitPointerLock(); await vr.enter(vr.standalone || quality === 0); } catch (e) { $('hint').textContent = 'The headset could not start: ' + e.message; $('hint').classList.add('on'); } };
-function nearestLights() {
-  const s = [...lights].sort((a, b) => Math.hypot(a.p[0] - eye.x, a.p[1] - eye.y, a.p[2] - eye.z) - a.dist - (Math.hypot(b.p[0] - eye.x, b.p[1] - eye.y, b.p[2] - eye.z) - b.dist));
-  for (let i = 0; i < near; i++) { const p = points[i], l = s[i]; p.userData = l; p.position.set(...l.p); p.color.set(l.color); p.intensity = l.intensity; p.distance = l.dist; }
-}
+vr.supported().then((ok) => { vrButton.hidden = $('vrkeys').hidden = !ok; drawOptions(); });
+navigator.xr?.addEventListener?.('devicechange', () => vr.supported().then((ok) => { vrButton.hidden = $('vrkeys').hidden = !ok; drawOptions(); }));
+vrButton.onclick = async () => { try { if (document.pointerLockElement) document.exitPointerLock(); await vr.enter(); } catch (e) { $('hint').textContent = 'The headset could not start: ' + e.message; $('hint').classList.add('on'); } };
+let mt = 0, mn = 0; function meter(raw) { mt += raw; mn++; if (mt > 0.5) { if (settings.v.fps) { const n = Math.round(mn / mt); vr.on ? panel.rate(n) : ($('fps').textContent = n + ' fps'); } mt = mn = 0; } }
 
 function frame(now) {
   const raw = (now - last) / 1000, dt = Math.min(0.05, raw); last = now; t += dt; shared.uTime.value = t; grade.uniforms.uT.value = t;
   if (vr.on) vr.update(dt, step);
   else if (playing) player.update(dt, step);
   else { camera.rotation.y = player.yaw + Math.sin(t * 0.13) * 0.006; }
-  camera.getWorldPosition(eye); if (vr.on && near && t - litAt > 0.4) { litAt = t; nearestLights(); }
+  camera.getWorldPosition(eye); const lite = settings.v.mode === 'mobile'; if (lite) mobile.update(eye, settings.v.detail);
   props.anim.forEach((f) => f(t));
   for (const { g, home } of props.cams) { aim.copy(eye).sub(g.position); const d = aim.length(), see = d < 26; const y = see ? Math.atan2(aim.x, aim.z) : home + Math.sin(t * 0.35 + home * 5) * 0.7, x = see ? Math.asin(-aim.y / d) : 0.35; let e = y - g.rotation.y; e = Math.atan2(Math.sin(e), Math.cos(e)); g.rotation.y += e * Math.min(1, dt * 1.7); g.rotation.x += (x - g.rotation.x) * Math.min(1, dt * 1.7); }
-  const fl = Math.sin(t * 23) * Math.sin(t * 7.3) > 0.72 && Math.sin(t * 0.9) > 0.2 ? 0.35 : 1; for (const s of props.signs) s.mat.color.setScalar(s.power * (vr.on ? 0.62 : 1) * (s.flick ? fl : 1)); for (const p of points) if (p.userData.tag === 'hotel') p.intensity = p.userData.intensity * fl;
+  const fl = Math.sin(t * 23) * Math.sin(t * 7.3) > 0.72 && Math.sin(t * 0.9) > 0.2 ? 0.35 : 1; for (const s of props.signs) s.mat.color.setScalar(s.power * (vr.on || settings.v.mode === 'mobile' ? 0.62 : 1) * (s.flick ? fl : 1)); for (const p of points) if (p.userData.tag === 'hotel') p.intensity = p.userData.intensity * fl;
   glows.forEach((g, i) => { if (g.blink !== undefined) dat[i * 4 + 1] = 0.12 + 0.95 * Math.pow(Math.max(0, Math.sin(t * 2.2 + g.blink)), 3); else if (g.alpha !== undefined) dat[i * 4 + 1] = g.alpha; }); pg.attributes.dat.needsUpdate = true;
   sky.position.copy(eye);
-  if (vr.on) { const l = renderer.xr.getBaseLayer(); pm.uniforms.uH.value = l?.textureHeight || l?.framebufferHeight || 1800; renderer.render(scene, camera); return; }
+  if (vr.on) { const l = renderer.xr.getBaseLayer(); pm.uniforms.uH.value = l?.textureHeight || l?.framebufferHeight || 1800; renderer.render(scene, camera); meter(raw); return; }
+  if (lite) { renderer.render(scene, camera); meter(raw); return; }
   if (shared.uReflOn.value > 0.5) renderMirror();
-  composer.render(dt);
+  composer.render(dt); meter(raw);
   acc += raw; frames++; if (acc > 2.5) { const fps = frames / acc; if (auto && t > 4 && document.hasFocus() && fps < 40 && ratio > 0.7) { ratio = Math.max(0.7, ratio * 0.82); resize(); } acc = 0; frames = 0; }
 }
-setQuality(2); renderer.shadowMap.needsUpdate = true;
+setQuality(2); renderer.shadowMap.needsUpdate = true; applySettings();
 renderer.setAnimationLoop((n) => { frame(n); document.body.classList.add('ready'); });
-window.angstrom = { player, scene, camera, renderer, setQuality, grade, vr };
+window.angstrom = { player, scene, camera, renderer, setQuality, grade, vr, settings, applySettings, get mobile() { return mobile; } };

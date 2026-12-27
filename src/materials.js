@@ -64,11 +64,10 @@ export const shared = {
   uRefl: { value: null },
   uReflPV: { value: new THREE.Matrix4() },
   uReflOn: { value: 1 },
-  uBump: { value: 1 },
 };
 
-const COMMON = /* glsl */`
-uniform sampler2D uNoise; uniform float uTime; uniform float uBump;
+export const COMMON = /* glsl */`
+uniform sampler2D uNoise; uniform float uTime;
 varying vec3 vWP; varying vec2 vM; varying float vUp;
 vec4 N(vec2 p){ return texture2D(uNoise,p); }
 float hash(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); }
@@ -80,7 +79,7 @@ float joint(float x,float s,float w){
 `;
 
 // Photographic wear laid over every surface: about 80 texels per metre, bilinear, like a 2004 texture set.
-const WEAR = /* glsl */`
+export const WEAR = /* glsl */`
 void wear(vec2 p,inout vec3 c,float amt){
   float up=vUp;
   float grain=N(p*.16).a, mid=N(p*.42+.37).g, blot=N(p*.085+.61).b, big=N(p*.019+.13).r;
@@ -97,7 +96,7 @@ void wear(vec2 p,inout vec3 c,float amt){
 
 // Each kind defines: void surf(vec2 p, inout vec3 c, out float h, out float r)
 // c arrives as the vertex tint, h is height in metres, r roughness.
-const KIND = {
+export const KIND = {
 flat: `void surf(vec2 p,inout vec3 c,out float h,out float r){ h=0.; r=.78; }`,
 glass: `void surf(vec2 p,inout vec3 c,out float h,out float r){
   float d=smoothstep(.35,.8,N(p*.5+vWP.xz*.1).g*.6+N(p*.16).a*.4); c=mix(c,vec3(.10,.10,.09),d*.55); c*=mix(.6,1.2,N(vWP.xz*.21+vWP.y*.17).r); h=.0015*N(p*.3).r; r=mix(.12,.62,d); }`,
@@ -272,7 +271,7 @@ function patch(mat, kind, wet) {
         { vec3 c=vColor.rgb; c=mix(vec3(dot(c,vec3(.3,.6,.1))),c,.62); surf(vM,c,gH,gR); wear(vM,c,${{ glass: '.35', flat: '.6', ground: '.7', paving: '.8' }[kind] || '1.'}); diffuseColor.rgb=c; }`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=gR;')
       .replace('#include <normal_fragment_maps>', /* glsl */`
-        if(uBump>.5){ vec2 dx=dFdx(vM),dy=dFdy(vM); float hx,hy,rr; vec3 cc=vec3(1.);
+        { vec2 dx=dFdx(vM),dy=dFdy(vM); float hx,hy,rr; vec3 cc=vec3(1.);
           surf(vM+dx,cc,hx,rr); surf(vM+dy,cc,hy,rr);
           vec3 sx=dFdx(vWP),sy=dFdy(vWP); vec3 Nw=inverseTransformDirection(normal,viewMatrix);
           vec3 R1=cross(sy,Nw),R2=cross(Nw,sx); float det=dot(sx,R1);

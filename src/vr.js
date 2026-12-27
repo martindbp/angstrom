@@ -11,12 +11,16 @@ export class VR {
     this.rig = new THREE.Group(); this.rig.add(camera); scene.add(this.rig);
     this.yaw = 0; this.prev = null; this.turned = false; this.aim = null; this.resetHeld = false; this.sources = [];
     const xr = renderer.xr; xr.enabled = true; xr.setReferenceSpaceType('local-floor');
-    const dark = new THREE.MeshStandardMaterial({ color: '#1b2123', roughness: 0.6 }), dot = new THREE.MeshBasicMaterial({ color: new THREE.Color(1.6, 0.8, 0.3) });
+    this.panel = hooks.panel; scene.add(this.panel.mesh); camera.add(this.panel.fps); this.menuHeld = false;
+    const dark = new THREE.MeshBasicMaterial({ color: '#14191b' }), dot = new THREE.MeshBasicMaterial({ color: new THREE.Color(1.6, 0.8, 0.3) });
     for (const i of [0, 1]) {
       const ray = xr.getController(i), grip = xr.getControllerGrip(i);
       ray.addEventListener('connected', (e) => { this.sources[i] = e.data; grip.visible = !e.data.hand && e.data.targetRayMode === 'tracked-pointer'; });
       ray.addEventListener('disconnected', () => { this.sources[i] = null; if (this.aim === ray) this.aim = null; });
-      ray.addEventListener('selectstart', () => { this.aim = ray; });
+      ray.addEventListener('selectstart', () => {
+        if (this.sources[i]?.hand && this.sources[i].handedness === 'left') return this.openPanel(); // left pinch opens settings when there are no buttons
+        if (this.panel.point(ray)) return this.panel.click(); this.aim = ray;
+      });
       ray.addEventListener('selectend', () => { if (this.aim === ray) { this.land(); this.aim = null; } });
       const body = new THREE.Mesh(new THREE.BoxGeometry(0.034, 0.03, 0.13), dark), led = new THREE.Mesh(new THREE.SphereGeometry(0.006, 8, 6), dot); led.position.set(0, 0.018, -0.045); grip.add(body, led);
       this.rig.add(ray, grip);
@@ -34,19 +38,22 @@ export class VR {
   }
   get on() { return this.renderer.xr.isPresenting; }
   async supported() { try { return !!(await navigator.xr?.isSessionSupported('immersive-vr')); } catch { return false; } }
-  async enter(lite) {
+  openPanel() { this.panel.toggle(this.camera.getWorldPosition(new THREE.Vector3()), this.headYaw()); }
+  // foveation and refresh rate can change while running
+  tune() { const v = this.hooks.settings.v, s = this.renderer.xr.getSession(); if (!s) return; this.renderer.xr.setFoveation(v.fov); const r = s.supportedFrameRates; if (r?.length) s.updateTargetFrameRate([...r].sort((a, b) => Math.abs(a - v.hz) - Math.abs(b - v.hz))[0])?.catch?.(() => {}); }
+  async enter() {
     const xr = this.renderer.xr; if (xr.isPresenting) return;
-    xr.setFramebufferScaleFactor(lite ? 0.85 : 1);
+    xr.setFramebufferScaleFactor(this.hooks.settings.v.res);
     const session = await navigator.xr.requestSession('immersive-vr', { requiredFeatures: ['local-floor'], optionalFeatures: ['hand-tracking', 'layers'] });
     this.player.xr = true; this.player.keys.clear(); this.player.touch.set(0, 0); this.player.v.set(0, 0); this.prev = null;
-    this.hooks.start(lite);
-    try { await xr.setSession(session); xr.setFoveation(lite ? 1 : 0.3); } catch (e) { session.end().catch(() => {}); if (this.player.xr) this.leave(); throw e; }
+    this.hooks.start();
+    try { await xr.setSession(session); this.tune(); } catch (e) { session.end().catch(() => {}); if (this.player.xr) this.leave(); throw e; }
   }
   leave() {
     if (!this.player.xr) return;
     const p = this.player; p.xr = false; p.yaw = this.headYaw(); p.pitch = 0; p.touch.set(0, 0); p.keys.clear(); p.v.set(0, 0);
     this.rig.position.set(0, 0, 0); this.rig.rotation.set(0, 0, 0); this.rig.updateMatrixWorld(true); this.camera.scale.set(1, 1, 1);
-    this.marker.visible = this.vig.visible = false; this.aim = null; p.apply(); this.hooks.end();
+    this.marker.visible = this.vig.visible = this.panel.mesh.visible = false; this.aim = null; p.apply(); this.hooks.end();
   }
   offset() { const { x, z } = this.camera.position, c = Math.cos(this.yaw), s = Math.sin(this.yaw); return [x * c + z * s, -x * s + z * c]; }
   headYaw() { const e = this.camera.matrixWorld.elements; return Math.hypot(e[8], e[10]) > 0.2 ? Math.atan2(e[8], e[10]) : Math.atan2(-e[4] * Math.sign(e[9]), -e[6] * Math.sign(e[9])); }
@@ -59,11 +66,13 @@ export class VR {
     if (!this.prev) { const e = new THREE.Euler().setFromQuaternion(camera.quaternion, 'YXZ'); this.yaw = p.yaw - e.y; this.prev = this.offset(); this.place(); }
     // steps taken in the real room move the body, and walls still stop it
     const [ox, oz] = this.offset(); p.x += ox - this.prev[0]; p.s -= oz - this.prev[1]; p.collide();
-    let mx = 0, my = 0, turn = 0, run = false, home = false;
+    let mx = 0, my = 0, turn = 0, run = false, home = false, menu = false;
     for (const s of this.sources) {
       const g = s?.gamepad; if (!g || s.hand) continue; const n = g.axes.length >= 4 ? 2 : 0, x = g.axes[n] || 0, y = g.axes[n + 1] || 0;
-      if (s.handedness === 'right') { turn = x; home ||= !!g.buttons[5]?.pressed; } else { if (Math.hypot(x, y) > 0.15) { mx = x; my = -y; } run = !!(g.buttons[1]?.pressed || g.buttons[3]?.pressed); }
+      if (s.handedness === 'right') { turn = x; home ||= !!g.buttons[5]?.pressed; } else { if (Math.hypot(x, y) > 0.15) { mx = x; my = -y; } menu ||= !!(g.buttons[4]?.pressed || g.buttons[5]?.pressed); run = !!(g.buttons[1]?.pressed || g.buttons[3]?.pressed); }
     }
+    if (menu && !this.menuHeld) this.openPanel(); this.menuHeld = menu;
+    if (this.panel.mesh.visible) { const r = [0, 1].find((i) => this.sources[i]?.handedness === 'right') ?? 0; this.panel.point(renderer.xr.getController(r)); }
     if (home && !this.resetHeld) { this.reset(); this.resetHeld = true; return; } this.resetHeld = home;
     if (Math.abs(turn) > 0.6 && !this.turned) { this.yaw -= Math.sign(turn) * SNAP; this.turned = true; } else if (Math.abs(turn) < 0.3) this.turned = false;
     this.place(); renderer.xr.updateCamera(camera);
