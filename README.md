@@ -2,7 +2,7 @@
 
 A walkable street corner from a hypothetical game: a foggy, Stockholm-like city where concrete towers have been built in the courtyards of turn-of-the-century blocks, and extra storeys stacked on the old roofs.
 
-**[Walk around in the browser](https://martindbp.github.io/angstrom/)**
+**[Walk around in the browser](https://martindbp.com/angstrom/)**
 
 ![The junction](screenshot.jpg)
 
