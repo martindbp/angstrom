@@ -300,7 +300,7 @@ function towers(B) {
     // skybridge
     B.box('concrete', 17, 4.2, 5, T(50.5, 58, 56), c); for (let x = 43; x < 58.5; x += 2) B.box('concrete', 0.3, 4.9, 5.5, T(x, 58, 56), c); B.box('flat', 15, 1.1, 0.1, T(50.5, 58.7, 53.4), '#0b0e10'); });
   within('nw.tower', () => { // west tower, turned off the grid
-    const P = (x, z) => [0.888 * x - 0.46 * z, -0.46 * x - 0.888 * z], F = new Facade(B, plan(foot('nw.tower').pts)), h = 73, L = F.cum, up = 20.2; // it stands on a foot in the yard and hangs over two old houses whose owners would not sell
+    const P = (x, z) => [0.888 * x - 0.46 * z, -0.46 * x - 0.888 * z], F = new Facade(B, plan(foot('nw.tower').pts)), h = 73, L = F.cum, up = 20.2; // it stands on a foot in the yard and hangs over two old houses
     towerFace(B, F, 0, [['blank', L[1]]], up, h, c); towerFace(B, F, L[1], [['slots', 6.5], ['shaft', 4, 1.2], ['blank', L[2] - L[1] - 10.5]], up, h, c); towerFace(B, F, L[2], [['blank', 6], ['ledges', 14], ['shaft', 4.5, 2], ['ledges', L[3] - L[2] - 24.5]], up, h, c); { const o = F.outline(0).map(([x, s]) => [x, up, -s]); B.quad('concrete', o[3], o[2], o[1], o[0], [0, 0, 36, 0, 36, 16, 0, 16], '#59625f'); } towerFoot(B, up);
     B.prism('concrete', F.outline(-1.75), 0, h, '#333', 'concrete', c); const q = P(-51, -67); lattice(B, q[0], q[1], h, 8, 1.7); mast(B, ...P(-58, -69), h, 6); mast(B, ...P(-65, -70), h, 5); const r = P(-50.6, -64.4); glows.push({ p: [r[0], h - 6, -r[1]], color: '#ff2a1c', size: 6, blink: 3.1 }); B.box('glow', 0.4, 0.4, 0.4, T(r[0], h - 6, r[1]), [6, 0.4, 0.2]); });
   within('far.towers', () => {

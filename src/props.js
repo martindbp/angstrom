@@ -45,12 +45,14 @@ function railing(B, x0, s0, x1, s1, y0, h, c, step = 1.6, bars = 2, r = 0.028) {
 }
 
 // a hand-painted board: Swedish first, then the second language in the owner's own hand
-function painted(group, B, F, u, { text, sub, v, out, w, h, bg, color }) {
+function painted(group, B, F, u, { text, sub, v, out, w, h, bg, color, was, fade = 0.8 }) {
   const t = canvasTex(Math.round(w * 150), Math.round(h * 150), (g, W, H) => {
-    g.fillStyle = bg; g.fillRect(0, 0, W, H); g.fillStyle = color; g.textBaseline = 'middle'; g.textAlign = 'left'; const big = `600 ${H * 0.62}px "Songti TC", "Noto Serif CJK TC", "PMingLiU", serif`; g.font = big; const sw = sub ? g.measureText(sub).width : 0, room = W - sw - H * 0.9;
-    g.fillText(sub || '', W - sw - H * 0.3, H * 0.52); let f = H * 0.5; g.font = `700 ${f}px Georgia, serif`; f *= Math.min(1, room / g.measureText(text).width); g.font = `700 ${f}px Georgia, serif`; g.fillText(text, H * 0.3, H * 0.54);
+    g.fillStyle = bg; g.fillRect(0, 0, W, H); g.fillStyle = color; g.textBaseline = 'middle'; g.textAlign = 'left';
+    if (was) { g.globalAlpha = 0.2; g.font = `600 ${H * 0.9}px "Songti TC", "Noto Serif CJK TC", "PMingLiU", serif`; [...was].forEach((c, i, l) => g.fillText(c, W * (i + 0.2) / l.length, H * 0.5)); g.globalAlpha = 1; } // the board it was before, showing through
+    const big = `600 ${H * 0.62}px "Songti TC", "Noto Serif CJK TC", "PMingLiU", serif`; g.font = big; const sw = sub ? g.measureText(sub).width : 0, room = W - sw - H * 0.9;
+    g.globalAlpha = fade; g.fillText(sub || '', W - sw - H * 0.3, H * 0.52); g.globalAlpha = 1; let f = H * 0.5; g.font = `700 ${f}px Georgia, serif`; f *= Math.min(1, room / g.measureText(text).width); g.font = `700 ${f}px Georgia, serif`; g.fillText(text, H * 0.3, H * 0.54);
     for (let i = 0; i < 90; i++) { g.fillStyle = pick([`rgba(30,28,24,${rnd(0.04, 0.2)})`, `rgba(150,146,130,${rnd(0.05, 0.25)})`]); g.fillRect(rnd(W), rnd(H), rnd(1, 9), rnd(1, H * 0.35)); } });
-  const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshStandardMaterial({ map: t, roughness: 0.9 })); m.applyMatrix4(F.frame(u, v, out + 0.035)); m.receiveShadow = true; group.add(m); B.box('wood', w + 0.08, h + 0.08, 0.05, F.frame(u, v, out), '#3b3329');
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshStandardMaterial({ map: t, roughness: 0.9 })); const on = (d) => F.frame(u, v, 0).multiply(new THREE.Matrix4().makeTranslation(0, 0, d)); m.applyMatrix4(on(out + 0.035)); m.receiveShadow = true; group.add(m); B.box('wood', w + 0.08, h + 0.08, 0.05, on(out), '#3b3329');
 }
 export function buildProps(B) {
   const group = new THREE.Group(), anim = [], y0 = 0.14; watch(group.children, (m, dx, ds) => { m.position.x += dx; m.position.z -= ds; });
