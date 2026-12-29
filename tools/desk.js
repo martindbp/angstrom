@@ -23,7 +23,10 @@ function map() {
   $('map').innerHTML = h; $('map').setAttribute('viewBox', view.join(' '));
 }
 function drawing() {
-  const f = W.faces[sel], b = plan.buildings[sel]; if (sel !== 'ne.horn') return `<p>No drawing yet. This building is still generated from its settings in the code${f ? `; its walls are ${f.F.L.toFixed(1)} m long and ${b.h} m high` : ''}.</p>`;
+  const f = W.faces[sel], b = plan.buildings[sel]; if (!f) return '<p>No drawing: this tower is still built directly in the code.</p>';
+  if (sel !== 'ne.horn') { const F = f.F, L = F.L, H = Math.max(...F.drawn.flatMap((d) => d.bands.map((q) => q[1]))) + 1, U = (o) => (Array.isArray(o.u) ? f.U(o.u) : f.U(o.u)); let h = '';
+    for (const d of F.drawn) { for (const [v0, v1, , c] of d.bands) h += `<rect x="${d.u0}" y="${H - v1}" width="${d.u1 - d.u0}" height="${v1 - v0}" fill="${c}"/>`; for (const o of d.openings) h += `<rect x="${o.u - o.w / 2}" y="${H - o.v1}" width="${o.w}" height="${o.v1 - o.v0}" fill="${o.lit ? '#c79a4e' : o.kind === 'door' ? o.color : o.kind === 'dark' || o.kind === 'open' ? '#0f1416' : '#36434a'}" ${o.arch ? 'rx=".4"' : ''}/>`; }
+    h += signs.filter((o) => o.on === sel).map((o) => `<text x="${U(o)}" y="${H - o.v}" text-anchor="middle" font-size=".8" fill="#fff" stroke="#12201f" stroke-width=".2" paint-order="stroke">${esc(o.text || o.icon)}</text>`).join(''); return `<p class="dim">The walls unrolled, ${L.toFixed(1)} m. Generated from ${b.kit ? 'the numbers in the city plan' : 'settings in the code'}.</p><svg id="draw" viewBox="-0.5 0 ${L + 1} ${H + 0.5}">${h}</svg>`; }
   const { F, U } = f, L = F.L, H = horn.height + 1.5, R = (u, w, v0, v1, c, x = '') => `<rect x="${u - w / 2}" y="${H - v1}" width="${w}" height="${v1 - v0}" fill="${c}" ${x}/>`; let h = horn.courses.map((c) => R(L / 2, L, ...c.v, c.color)).join('');
   h += horn.bays.map((q) => R(U(q.at), q.w, ...q.v, '#c3bea6', 'stroke="#6b6657" stroke-width=".06"')).join('');
   h += horn.openings.map((o) => { const u = U(o.at), c = { window: '#36434a', arch: o.kind === 'ply' ? '#8b6b3f' : '#2a2520', door: '#20282b' }[o.type], t = `<title>${o.type} at ${o.at.join(' ')}, ${o.w} m wide</title>`; return o.type === 'arch' ? `<path fill="${c}" d="M${u - o.w / 2},${H - o.v[0]}V${H - o.v[1] + o.w / 2}A${o.w / 2},${o.w / 2} 0 0 1 ${u + o.w / 2},${H - o.v[1] + o.w / 2}V${H - o.v[0]}Z">${t}</path>` : R(u, o.w, ...o.v, c).replace('/>', `>${t}</rect>`); }).join('');
@@ -56,4 +59,4 @@ svg.onpointerdown = (e) => { drag = { p: where(e), c: [e.clientX, e.clientY], id
 svg.onpointermove = (e) => { if (!drag) return; if (Math.hypot(e.clientX - drag.c[0], e.clientY - drag.c[1]) > 4) drag.moved = true; if (drag.moved) { const [x, y] = where(e); view[0] -= x - drag.p[0]; view[1] -= y - drag.p[1]; svg.setAttribute('viewBox', view.join(' ')); } };
 svg.onpointerup = () => { const d = drag; drag = null; if (!d || d.moved) return; if (d.id) { sel = d.id; spot = null; } else spot = [d.p[0], -d.p[1]]; map(); panel(); };
 if (draft) { $('draft').hidden = false; $('draft').textContent = 'A draft plan is open. Dashed outlines show where moved buildings stand today.'; }
-const q = new URLSearchParams(location.hash.slice(1)); if (q.get('tab')) tab = q.get('tab'); await load(); map(); await panel(); document.title = 'World Desk';
+const q = new URLSearchParams(location.hash.slice(1)); if (q.get('tab')) tab = q.get('tab'); if (plan.buildings[q.get('on')]) sel = q.get('on'); await load(); map(); await panel(); document.title = 'World Desk';

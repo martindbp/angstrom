@@ -206,6 +206,7 @@ export class Facade {
   }
   // wall with real holes. bands = [[v0,v1,material,color],...]; openings = [{u,w,v0,v1,arch?,depth?,...}]
   wall(u0, u1, bands, openings = []) {
+    (this.drawn ||= []).push({ u0, u1, bands, openings }); // kept so that the World Desk can draw any façade
     const B = this.B, ops = openings.map((o) => ({ depth: 0.26, ...o, a: o.u - o.w / 2, b: o.u + o.w / 2 }));
     const us = [...new Set([...this.cuts(u0, u1), ...ops.flatMap((o) => [o.a, o.b])].map((x) => +x.toFixed(4)))].filter((x) => x >= u0 - 1e-3 && x <= u1 + 1e-3).sort((a, b) => a - b);
     for (let k = 0; k < us.length - 1; k++) {

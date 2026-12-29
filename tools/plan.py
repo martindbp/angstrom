@@ -48,6 +48,7 @@ def report(old, new):
         if new['buildings'].get(i, {}).get('locked'): bad.append(f'{i} is locked but would change shape')
     w0, w1 = a['walk'], b['walk']; print(f'walk      {w1["runs"]} runs, reach {w0["box"]} -> {w1["box"]}')
     if w1['bad'] or b.get('stuck'): bad.append(f'walking robot stuck at {b.get("stuck")}')
+    if b['reach']['missing']: bad.append('cannot be reached on foot: ' + ', '.join(b['reach']['missing']))
     if any(abs(p) > 130 for p in w1['box']): bad.append('walking robot escaped the map')
     d = os.path.join(HERE, 'world/references')
     for n in (load(d + '/index.json') if os.path.exists(d + '/index.json') else []):

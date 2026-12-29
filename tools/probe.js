@@ -17,10 +17,14 @@ try {
     out.signs = L.signs.map((s) => ({ id: s.id, at: s.world?.map((v) => +v.toFixed(2)) }));
   }
   // a robot walks every street in all directions
-  const pl = new Player(new THREE.PerspectiveCamera()), box = [0, 0, 0, 0]; let bad = 0, runs = 0; const starts = [[0, 0], [-1, 50], [25, 13], [-15, 6], [4, 18.8], [56, 28], [13, -20]];
+  const pl = new Player(new THREE.PerspectiveCamera()), box = [0, 0, 0, 0]; let bad = 0, runs = 0; const starts = [[0, 0], [-1, 50], [25, 13], [-15, 6], [4, 18.8], [56, 28], [13, -20], [-22, 45], [-16.8, 64], [-29, 80]];
   for (const [x, s] of starts) { let far = 0; for (let k = 0; k < 16; k++) { pl.reset(); pl.x = x; pl.s = s; pl.yaw = k * Math.PI / 8; pl.keys = new Set(['KeyW', 'ShiftLeft']);
     for (let i = 0; i < 900; i++) { if (i % 150 === 149) pl.yaw += 0.9; pl.update(1 / 20); if (!isFinite(pl.x + pl.s)) bad++; far = Math.max(far, Math.hypot(pl.x - x, pl.s - s)); } runs++; box[0] = Math.min(box[0], pl.x); box[1] = Math.max(box[1], pl.x); box[2] = Math.min(box[2], pl.s); box[3] = Math.max(box[3], pl.s); }
     if (far < 3) (out.stuck ||= []).push([x, s]); }
+  // can you get there on foot from the start?
+  { const seen = new Set(), q = [[0, 0]], free = (x, s) => !C.segs.some(([a, b, c, d]) => { const ex = c - a, es = d - b, t = Math.max(0, Math.min(1, ((x - a) * ex + (s - b) * es) / (ex * ex + es * es || 1))); return Math.hypot(x - a - ex * t, s - b - es * t) < 0.36; });
+    while (q.length && seen.size < 40000) { const [x, s] = q.pop(), k = x + ',' + s; if (seen.has(k) || Math.abs(x) > 130 || Math.abs(s) > 130 || !free(x, s)) continue; seen.add(k); q.push([x + 0.5, s], [x - 0.5, s], [x, s + 0.5], [x, s - 0.5]); }
+    out.reach = { area: Math.round(seen.size / 4), missing: Object.entries({ 'NE yard': [16, 47], 'NW yard': [-22, 45], 'NW yard, shops': [-17, 64], 'NW tower foot': [-29, 82] }).filter(([, [x, s]]) => !seen.has(x + ',' + s)).map(([n]) => n) }; }
   out.walk = { runs, bad, box: box.map((v) => +v.toFixed(1)) };
 } catch (e) { out.error = String(e.stack || e); }
 el.textContent = JSON.stringify(out); fetch('/api/result/probe', { method: 'POST', body: JSON.stringify(out) });

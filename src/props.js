@@ -44,6 +44,14 @@ function railing(B, x0, s0, x1, s1, y0, h, c, step = 1.6, bars = 2, r = 0.028) {
   solidBox((x0 + x1) / 2, (s0 + s1) / 2, L, 0.12, Math.atan2(s1 - s0, x1 - x0));
 }
 
+// a hand-painted board: Swedish first, then the second language in the owner's own hand
+function painted(group, B, F, u, { text, sub, v, out, w, h, bg, color }) {
+  const t = canvasTex(Math.round(w * 150), Math.round(h * 150), (g, W, H) => {
+    g.fillStyle = bg; g.fillRect(0, 0, W, H); g.fillStyle = color; g.textBaseline = 'middle'; g.textAlign = 'left'; const big = `600 ${H * 0.62}px "Songti TC", "Noto Serif CJK TC", "PMingLiU", serif`; g.font = big; const sw = sub ? g.measureText(sub).width : 0, room = W - sw - H * 0.9;
+    g.fillText(sub || '', W - sw - H * 0.3, H * 0.52); let f = H * 0.5; g.font = `700 ${f}px Georgia, serif`; f *= Math.min(1, room / g.measureText(text).width); g.font = `700 ${f}px Georgia, serif`; g.fillText(text, H * 0.3, H * 0.54);
+    for (let i = 0; i < 90; i++) { g.fillStyle = pick([`rgba(30,28,24,${rnd(0.04, 0.2)})`, `rgba(150,146,130,${rnd(0.05, 0.25)})`]); g.fillRect(rnd(W), rnd(H), rnd(1, 9), rnd(1, H * 0.35)); } });
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshStandardMaterial({ map: t, roughness: 0.9 })); m.applyMatrix4(F.frame(u, v, out + 0.035)); m.receiveShadow = true; group.add(m); B.box('wood', w + 0.08, h + 0.08, 0.05, F.frame(u, v, out), '#3b3329');
+}
 export function buildProps(B) {
   const group = new THREE.Group(), anim = [], y0 = 0.14; watch(group.children, (m, dx, ds) => { m.position.x += dx; m.position.z -= ds; });
   within('ne.pavement', () => {
@@ -86,7 +94,7 @@ export function buildProps(B) {
   const S = [];
   // every sign hangs on a façade by address: u along the wall, v up, out from it (slide = hung further along than its fixing)
   for (const o of SIGNS) within(o.on, () => {
-    const { F, U } = faces[o.on], P = (v, d, slide = 0) => F.spot(U(o.u), v, d, slide), [x, y, z] = P(o.v, o.out, o.slide); S.push(sign(group, B, { ...o, x, y, s: -z, ry: o.ry || 0 })); o.world = at(o.on.split('.')[0], [x, y, z]);
+    const { F, U } = faces[o.on], P = (v, d, slide = 0) => F.spot(U(o.u), v, d, slide), [x, y, z] = P(o.v, o.out, o.slide); if (o.painted) { o.world = at(o.on.split('.')[0], [x, y, z]); return painted(group, B, F, U(o.u), o); } S.push(sign(group, B, { ...o, x, y, s: -z, ry: o.ry || 0 })); o.world = at(o.on.split('.')[0], [x, y, z]);
     if (o.bars === 'side') for (const k of [-0.3, 0.3]) { const v = y + k * o.h; B.bar('metal', [x - o.w / 2, v, z], P(v, -0.1), 0.03, '#14181a'); }
     for (const [v, d0, d1] of o.brackets || []) B.bar('metal', P(v, d0), P(v, d1), 0.04, '#14181a');
     if (o.light) { const { d, ...l } = o.light; lights.push({ ...l, p: [x + d[0], y + d[1], z + d[2]] }); }

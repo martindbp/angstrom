@@ -1,4 +1,5 @@
 // The world as data: where things stand, who owns what was built, and how to move it.
+// Buildings with a "kit" are generated from numbers (src/kit.js).
 // An id starts with its zone: "ne.horn" is in "ne". Moving a zone carries along everything its owners built.
 import { seedState, setSeed } from './build.js';
 const load = async (p) => (await fetch(new URL(p, import.meta.url))).json();

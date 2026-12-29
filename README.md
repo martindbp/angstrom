@@ -36,6 +36,7 @@ There is no build step. JavaScript modules need to be served over http:
 | --- | --- |
 | `data/` | The world as data: city plan, building drawings, signs |
 | `src/plan.js` | Loads the data, keeps track of who owns what, moves blocks |
+| `src/kit.js` | Building types generated from a few numbers in the plan |
 | `src/build.js` | Geometry kit: façades with real openings, mouldings, balconies |
 | `src/city.js` | Street plan, buildings, towers, collision |
 | `src/materials.js` | Procedural surface shaders, fog, sky |

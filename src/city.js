@@ -1,6 +1,7 @@
 // The junction. Plan coordinates (x east, s north), origin = where the reference shot was taken.
 import * as THREE from 'three';
 import { Batch, Facade, plan, rnd, pick, col } from './build.js';
+import { gallery, towerFoot, yardThings } from './kit.js';
 import { data, drawing, faces, batches, within, watch, at, foot } from './plan.js';
 
 export const segs = [];          // collision segments [x0,s0,x1,s1]
@@ -202,7 +203,7 @@ function block(B, o) {
   const ops = [], ups = [], ar = [];
   for (let i = 0; i < F.sn.length; i++) {
     const a = F.cum[i], L = F.cum[i + 1] - a; if (L < 2.2 && !o.tight) continue;
-    const k = Math.max(1, Math.round(L / (o.pitch || 2.7))), pu = o.pass && (o.pts[0][1] - (o.pass[0] + o.pass[1]) / 2);
+    const k = Math.max(1, Math.round(L / (o.pitch || 2.7))), pu = o.pass && Math.abs(o.pts[0][1] - (o.pass[0] + o.pass[1]) / 2);
     for (let j = 0; j < k; j++) {
       const u = a + L * (j + 0.5) / k, gap = o.pass && Math.abs(u - pu) < 3.1;
       for (let f = 0; f < n; f++) { const v0 = g + 0.95 + f * fh, arch = o.archRow === f, w = { u, w: ww, v0, v1: v0 + wh, arch, rise: arch ? ww * 0.5 : 0, frame: o.frame || '#2b2d2c', depth: 0.24, lit: o.dark ? null : rnd() < (o.lit ?? 0.012) ? pick([[1.5, 0.85, 0.35], [0.9, 0.75, 0.5]]) : null }; ops.push(w); ups.push(w); }
@@ -210,7 +211,7 @@ function block(B, o) {
     }
   }
   for (const w of o.extra || []) { ops.push(w); ups.push(w); }
-  if (o.pass) { const w = { u: o.pts[0][1] - (o.pass[0] + o.pass[1]) / 2, w: o.pass[1] - o.pass[0], v0: 0, v1: g - 0.25, arch: true, rise: 0.9, kind: 'open', depth: 0.8 }; ops.push(w); ar.push(w); }
+  if (o.pass) { const w = { u: Math.abs(o.pts[0][1] - (o.pass[0] + o.pass[1]) / 2), w: o.pass[1] - o.pass[0], v0: 0, v1: g - 0.25, arch: true, rise: 0.9, kind: 'open', depth: 0.8 }; ops.push(w); ar.push(w); }
   F.wall(0, F.L, [[0, g, o.gmat || 'ashlar', o.gcol || '#4a4a45'], ...(o.mid ? [[g, o.mid, 'ashlar', o.midCol || o.gcol]] : []), [o.mid || g, h, o.mat || 'plaster', o.col]], ops);
   const st = o.hood || 'plain'; ups.forEach((w) => F.trim(w, tr, w.arch ? 'none' : st));
   if (o.vous !== false) { ar.forEach((w) => F.voussoirs(w, 0.42, col(o.gcol || '#4a4a45', 0.95), 'stone', 9)); ups.filter((w) => w.arch).forEach((w) => F.voussoirs(w, 0.32, tr, o.mat === 'brick' ? 'brick' : 'stone', 9)); }
@@ -299,8 +300,8 @@ function towers(B) {
     // skybridge
     B.box('concrete', 17, 4.2, 5, T(50.5, 58, 56), c); for (let x = 43; x < 58.5; x += 2) B.box('concrete', 0.3, 4.9, 5.5, T(x, 58, 56), c); B.box('flat', 15, 1.1, 0.1, T(50.5, 58.7, 53.4), '#0b0e10'); });
   within('nw.tower', () => { // west tower, turned off the grid
-    const P = (x, z) => [0.888 * x - 0.46 * z, -0.46 * x - 0.888 * z], F = new Facade(B, plan(foot('nw.tower').pts)), h = 73, L = F.cum;
-    towerFace(B, F, 0, [['blank', L[1]]], 6, h, c); towerFace(B, F, L[1], [['slots', 6.5], ['shaft', 4, 1.2], ['blank', L[2] - L[1] - 10.5]], 6, h, c); towerFace(B, F, L[2], [['blank', 6], ['ledges', 14], ['shaft', 4.5, 2], ['ledges', L[3] - L[2] - 24.5]], 6, h, c);
+    const P = (x, z) => [0.888 * x - 0.46 * z, -0.46 * x - 0.888 * z], F = new Facade(B, plan(foot('nw.tower').pts)), h = 73, L = F.cum, up = 20.2; // it stands on a foot in the yard and hangs over two old houses whose owners would not sell
+    towerFace(B, F, 0, [['blank', L[1]]], up, h, c); towerFace(B, F, L[1], [['slots', 6.5], ['shaft', 4, 1.2], ['blank', L[2] - L[1] - 10.5]], up, h, c); towerFace(B, F, L[2], [['blank', 6], ['ledges', 14], ['shaft', 4.5, 2], ['ledges', L[3] - L[2] - 24.5]], up, h, c); { const o = F.outline(0).map(([x, s]) => [x, up, -s]); B.quad('concrete', o[3], o[2], o[1], o[0], [0, 0, 36, 0, 36, 16, 0, 16], '#59625f'); } towerFoot(B, up);
     B.prism('concrete', F.outline(-1.75), 0, h, '#333', 'concrete', c); const q = P(-51, -67); lattice(B, q[0], q[1], h, 8, 1.7); mast(B, ...P(-58, -69), h, 6); mast(B, ...P(-65, -70), h, 5); const r = P(-50.6, -64.4); glows.push({ p: [r[0], h - 6, -r[1]], color: '#ff2a1c', size: 6, blink: 3.1 }); B.box('glow', 0.4, 0.4, 0.4, T(r[0], h - 6, r[1]), [6, 0.4, 0.2]); });
   within('far.towers', () => {
   // paler shapes further out
@@ -333,14 +334,21 @@ export function buildCity() {
   house('nw.turret', { mat: 'brick', col: '#6b4c3c', gmat: 'rock', gcol: '#49443e', gh: 4.6, fh: 3.05, n: 4, archRow: 3, win: [1.35, 2.0], pitch: 2.5, trim: '#5b4e44', strings: true, roofCol: '#1f2324', over: 0.55, pipes: [], h: 17.2, extra: [6.15, 9.2, 12.2].flatMap((v, i) => [21.1, 23.3, 25.5].map((u) => ({ u, w: i ? 1.45 : 1.5, v0: v, v1: v + 2.05, arch: i > 0, rise: i > 0 ? 0.7 : 0, frame: '#3b3c39', depth: 0.3 }))).concat([21.1, 23.3, 25.5].map((u) => ({ u, w: 1.05, v0: 15.0, v1: 16.35, arch: true, rise: 0.5, frame: '#3b3c39', depth: 0.3 }))) });
   let k = 1; const L = (o) => house('nw.k' + k++, o);
   L({ col: '#a3966f', gmat: 'ashlar', gcol: '#4a4438', gh: 4.4, fh: 3.7, n: 3, win: [1.15, 1.9], pitch: 2.9, over: 0.7, h: 16.2, roof: 'flat', trim: '#7d755d', pipes: [0.3, 15.7] });
-  L({ mat: 'brick', col: '#4a3a30', gcol: '#3d3a36', gh: 4.2, fh: 3.2, n: 4, h: 17, hood: 'hood', rh: 2 });
-  L({ col: '#77725f', gh: 4, fh: 3.1, n: 3, h: 14.4, roof: 'flat', add: { n: 2 } }); L({ col: '#8b8f88', gh: 4.2, fh: 3.2, n: 4, h: 17.6, strings: true }); L({ mat: 'brick', col: '#5a3a2c', n: 3, h: 15, roof: 'flat', add: { n: 1, style: 'metal', col: '#5a4a40' } }); L({ col: '#7d7762', n: 4, h: 18 });
+  L({ mat: 'brick', col: '#4a3a30', gcol: '#3d3a36', gh: 4.2, fh: 3.2, n: 4, h: 17, hood: 'hood', roof: 'flat', pass: [42.2, 45.8, 3.7] });
+  L({ col: '#77725f', gh: 4, fh: 3.1, n: 3, h: 14.4, roof: 'flat', add: { n: 2 } }); L({ col: '#8b8f88', gh: 4.2, fh: 3.2, n: 4, h: 17.6, strings: true }); L({ mat: 'brick', col: '#5a3a2c', n: 3, h: 15, roof: 'flat', add: { n: 1, style: 'metal', col: '#5a4a40' } }); L({ col: '#7d7762', n: 4, h: 18, roof: 'flat' });
+  // the courtyard behind them: backs of the old houses, two later houses to the west, and the flats squeezed in between
+  within('nw.yard', () => {
+    yardWall(B, [[-14.44, 38], [-14.44, 20.8]], 16.2, '#a39e88'); yardWall(B, [[-14.44, 50], [-14.44, 38]], 17, '#8a7f6c', { open: { u: 6, w: 3.6, v0: 0, v1: 3.7, kind: 'open', depth: 0.8 } }); yardWall(B, [[-14.44, 63], [-14.44, 50]], 14.4, '#8f8c7c'); yardWall(B, [[-14.44, 80.7], [-14.44, 63]], 17.6, '#979a92'); yardWall(B, [[-14.2, 21.04], [-31, 21.04]], 17.2, '#85735f'); solid([[-31.2, 20.8], [-29.8, 20.8]], false); yardThings(B);
+  });
+  house('nw.w1', { col: '#8d8168', gcol: '#5a564b', gmat: 'plaster', gh: 3.5, fh: 3.1, n: 4, h: 16, shop: false, hood: 'plain', win: [1.05, 1.75], roof: 'flat', add: { n: 1, style: 'metal', col: '#5d5a4c' }, pipes: [0.4, 14, 28.6], over: 0.35 });
+  house('nw.w2', { col: '#7c7d73', gcol: '#53524a', gmat: 'plaster', gh: 3.5, fh: 3.1, n: 3, h: 14.6, shop: false, win: [1.05, 1.75], roof: 'flat', add: { n: 2 }, pipes: [0.4, 20, 39.8], over: 0.35 });
+  within('nw.flats', () => { faces['nw.flats'] = gallery(B, 'nw.flats'); });
   k = 1; const E = (o) => house('ne.k' + k++, o);
   E({ col: '#8d8976', n: 3, h: 14.8, strings: true, roof: 'flat', pass: [47.6, 51.4, 3.9], add: { n: 2 }, pipes: [0.4, 14.6] }); E({ mat: 'brick', col: '#4d382d', n: 4, h: 17.5 }); E({ col: '#84826f', n: 3, h: 14, roof: 'flat', add: { n: 2, style: 'metal' } }); E({ col: '#6f7270', n: 4, h: 18.5 });
   // the courtyard behind the corner building: rendered walls all round, one gateway in, a tower in the middle
   within('ne.yard', () => {
-  yardWall(B, [[13, 45], [13, 60]], 14.8, '#a39e88', { open: { u: 4.5, w: 3.8, v0: 0, v1: 3.9, kind: 'open', depth: 0.8 } }); yardWall(B, [[13, 60], [13, 80]], 14, '#8f8c7c');
-  yardWall(B, [[28.8, 45.02], [4.4, 45.02]], 15, '#8f8b78'); yardWall(B, [[28.82, 40], [28.82, 45]], 15, '#8f8b78'); yardWall(B, [[52, 40.02], [28.8, 40.02]], 18.6, '#a5a89f');
+  yardWall(B, [[13.24, 45], [13.24, 60]], 14.8, '#a39e88', { open: { u: 4.5, w: 3.8, v0: 0, v1: 3.9, kind: 'open', depth: 0.8 } }); yardWall(B, [[13.24, 60], [13.24, 80]], 14, '#8f8c7c');
+  yardWall(B, [[28.8, 45.24], [4.4, 45.24]], 15, '#8f8b78'); yardWall(B, [[29.04, 40], [29.04, 45]], 15, '#8f8b78'); yardWall(B, [[52, 40.24], [28.8, 40.24]], 18.6, '#a5a89f');
   });
   house('ne.yardhouse', { col: '#7b7867', n: 3, h: 14, roof: 'flat', add: { n: 1 }, pipes: [3] });
   within('ne.yard', () => { const F = yardWall(B, [[56, 80], [56, 40]], 9, '#77756a'); solid([[56, 80], [56, 40], [57.6, 40], [57.6, 80]]); B.prism('concrete', [[56.5, 40], [57.6, 40], [57.6, 80], [56.5, 80]], 0, 9, '#59615f'); solid([[52, 40], [56, 40]], false); B.box('concrete', 4, 5, 0.5, T(54, 2.5, 40), '#6b7577'); }, 'east');

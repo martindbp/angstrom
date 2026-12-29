@@ -8,5 +8,10 @@
  {"id": "ne.hotell2", "on": "ne.k2", "text": "HOTELL", "vertical": 1, "u": 11, "v": 8.5, "out": 1.3, "w": 0.8, "h": 3.6, "color": "#ff6a4a", "flick": 1, "bars": "side"},
  {"id": "ne.apotek", "on": "ne.white", "icon": "✚", "u": 0.9, "v": 5.6, "out": 1.1, "w": 0.95, "h": 1.5, "ry": -0.3, "color": "#5ff0c8", "brackets": [[6.5, 0, 1.1]], "light": {"d": [0.2, -0.3, 1], "color": "#58e6bf", "intensity": 8, "dist": 8}},
  {"id": "ne.hotell", "on": "ne.white", "text": "HOTELL", "vertical": 1, "u": 18.6, "v": 8.4, "out": 1.3, "w": 0.85, "h": 4.0, "ry": -0.35, "color": "#ff8a2e", "power": 3.4, "flick": 1, "brackets": [[6.8, -0.2, 1.3], [10, -0.2, 1.3]], "light": {"d": [-0.2, 0, 0.5], "color": "#ff7a2c", "intensity": 60, "dist": 14, "tag": "hotel"}},
- {"id": "ne.angstrom", "on": "ne.white", "text": "ÅNGSTRÖM", "u": 19.5, "v": 7.2, "out": 1.4, "slide": 1.3, "w": 3.1, "h": 0.75, "ry": -0.35, "color": "#ff9436", "power": 3}
+ {"id": "ne.angstrom", "on": "ne.white", "text": "ÅNGSTRÖM", "u": 19.5, "v": 7.2, "out": 1.4, "slide": 1.3, "w": 3.1, "h": 0.75, "ry": -0.35, "color": "#ff9436", "power": 3},
+ {"id": "nw.grocer", "on": "nw.flats", "painted": 1, "text": "SPECERIER", "sub": "雜貨", "u": ["east", 2.0], "bg": "#7a2a20", "color": "#e2d3a4", "v": 2.86, "out": 1.4, "w": 2.7, "h": 0.5},
+ {"id": "nw.tailor", "on": "nw.flats", "painted": 1, "text": "SKRÄDDERI", "sub": "裁縫", "u": ["east", 5.6], "bg": "#c9c1a6", "color": "#23303a", "v": 2.86, "out": 1.4, "w": 2.7, "h": 0.5},
+ {"id": "nw.dentist", "on": "nw.flats", "painted": 1, "text": "TANDLÄKARE", "sub": "牙醫", "u": ["east", 9.3], "bg": "#d5d8cf", "color": "#2c5c56", "v": 2.86, "out": 1.4, "w": 2.7, "h": 0.5},
+ {"id": "nw.lin", "on": "nw.flats", "painted": 1, "text": "LIN & SÖNER", "sub": "林記", "u": ["east", 16.6], "bg": "#2f4236", "color": "#d8c98f", "v": 2.86, "out": 1.4, "w": 2.7, "h": 0.5},
+ {"id": "nw.shelter", "on": "nw.w1", "painted": 1, "text": "SKYDDSRUM", "sub": "防空洞", "u": 10.7, "v": 2.25, "out": 2.13, "w": 1.5, "h": 0.42, "bg": "#22456b", "color": "#e6e6dc"}
 ]
