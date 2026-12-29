@@ -29,7 +29,7 @@ def widths(plan):
     return out
 
 def report(old, new):
-    with ThreadPoolExecutor(2) as ex: a, b = ex.map(lambda q: probe(HERE, q), ['', '/world/draft.json'])
+    with ThreadPoolExecutor(2) as ex: a, b = ex.map(lambda q: probe(HERE, q, audit=True), ['', '/world/draft.json'])
     for r in (a, b):
         if 'error' in r: print('BUILD FAILED\n' + r['error'][:600]); return 1
     A, B, bad = a['owners'], b['owners'], []
@@ -49,6 +49,10 @@ def report(old, new):
     w0, w1 = a['walk'], b['walk']; print(f'walk      {w1["runs"]} runs, reach {w0["box"]} -> {w1["box"]}')
     if w1['bad'] or b.get('stuck'): bad.append(f'walking robot stuck at {b.get("stuck")}')
     if b['reach']['missing']: bad.append('cannot be reached on foot: ' + ', '.join(b['reach']['missing']))
+    for k in ('loose', 'buried'):
+        x, y = [sum(map(len, r['audit'][k].values())) for r in (a, b)]
+        if y > x: bad.append(f'{y - x} more parts {k}: ' + ', '.join(i for i in b['audit'][k] if len(b['audit'][k][i]) > len(a['audit'][k].get(i, []))))
+    if len(b['audit']['wires']) > len(a['audit']['wires']): bad.append('wires through buildings: ' + str(b['audit']['wires']))
     if any(abs(p) > 130 for p in w1['box']): bad.append('walking robot escaped the map')
     d = os.path.join(HERE, 'world/references')
     for n in (load(d + '/index.json') if os.path.exists(d + '/index.json') else []):

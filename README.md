@@ -53,4 +53,4 @@ three.js is included in `vendor/three` under its MIT license.
 
 `tools/serve.py` starts the World Desk, a local page with the city plan, building drawings, reference overlay and notes: http://localhost:8090/tools/desk.html
 
-`tools/plan.py widen north 3 ne` drafts a change to the plan and reports what follows, what adapts and what conflicts. Then `tools/plan.py apply` or `discard`. Reports and measurements need Chrome.
+`tools/plan.py widen north 3 ne` drafts a change to the plan and reports what follows, what adapts and what conflicts. Then `tools/plan.py apply` or `discard`. `tools/audit.py` looks for loose parts, buried parts, wires through walls and flickering surfaces. Both need Chrome.

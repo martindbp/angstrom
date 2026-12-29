@@ -39,8 +39,8 @@ function shell(B, F, back, h, o = {}) {
     const rect = (s0, s1) => [[x0, s0], [x1, s0], [x1, s1], [x0, s1]], m = (x0 + x1) / 2, L = x1 - x0;
     B.prism('flat', [[x0 + 0.75, a], [x1 - 0.75, a], [x1 - 0.75, b], [x0 + 0.75, b]], t + 0.3, h - 0.05, '#0c0e0f');
     for (const [s0, s1] of [[a, p], [q, b]]) { solid(rect(s0, s1)); B.prism('flat', [[x0 + 0.75, s0], [x1 - 0.75, s0], [x1 - 0.75, s1], [x0 + 0.75, s1]].map(([x, s]) => [x, s === p ? p - 0.1 : s === q ? q + 0.1 : s]), 0, t + 0.3, '#0c0e0f'); }
-    for (const [s, k] of [[p, -1], [q, 1]]) { B.box('plaster', L - 1.6, t, 0.12, T(m, t / 2, s + k * 0.06), '#77735f'); B.box('stone', L - 1.62, 0.9, 0.18, T(m, 0.5, s + k * 0.03), '#4a4a45'); }
-    B.box('plaster', L, 0.16, q - p + 0.2, T(m, t + 0.06, (p + q) / 2), '#6d6957'); for (let x = x0 + 1.2; x < x1; x += 2.2) B.box('stone', 0.3, 0.35, q - p, T(x, t - 0.15, (p + q) / 2), '#55534a');
+    for (const [s, k] of [[p, -1], [q, 1]]) { B.box('plaster', L - 1.6, t, 0.12, T(m, t / 2, s + k * 0.06), '#77735f'); B.box('stone', L - 1.62, 0.9, 0.2, T(m, 0.5, s + k * 0.03), '#4a4a45'); }
+    B.box('plaster', L - 0.04, 0.16, q - p + 0.2, T(m, t + 0.06, (p + q) / 2), '#6d6957'); for (let x = x0 + 1.2; x < x1; x += 2.2) B.box('stone', 0.3, 0.35, q - p, T(x, t - 0.15, (p + q) / 2), '#55534a');
     B.prism(null, outer, h, h, '#fff', 'roof', '#24282a'); return;
   }
   B.prism('flat', inner, 0, h - 0.05, '#0c0e0f');
@@ -129,13 +129,17 @@ function corner(B) {
   for (const x of [18.6, 19.9, 21.2]) { B.box('metal', 1.0, 0.8, 0.7, T(x, 15.9, 23.2), '#535c5e'); B.lathe('flat', [[0, 0], [0.3, 0], [0.3, 0.02], [0, 0.02]], 16, T(x, 15.9, 22.84, 0, Math.PI / 2), '#0a0b0c'); }
   // roof antennas and the orange work lamp
   mast(B, 8.0, 23.4, h + 0.4, 4.8); mast(B, 12.2, 23.2, h + 0.4, 3.4); mast(B, 9.0, 23.8, h + 0.4, 3); dish(B, 11.6, 24.5, h + 0.8, 0.5, 0.4);
-  B.box('metal', 0.12, 0.9, 0.12, T(23.2, 20.9, 22.6), '#222'); glows.push({ p: [23.2, 21.6, -22.4], color: '#ff7a2a', size: 3.6 }, { p: [23.2, 21.6, -22.4], color: '#ffd09a', size: 0.8 });
+  B.box('metal', 0.12, 1.25, 0.12, T(23.2, 20.75, 22.6), '#222'); glows.push({ p: [23.2, 21.6, -22.4], color: '#ff7a2a', size: 3.6 }, { p: [23.2, 21.6, -22.4], color: '#ffd09a', size: 0.8 });
   B.box('glow', 0.14, 0.34, 0.14, T(23.2, 21.5, 22.6), [6, 2.2, 0.7]); lights.push({ p: [23.2, 22.3, -21.5], color: '#ff8036', intensity: 16, dist: 14 });
-  B.box('glow', 0.2, 0.1, 0.2, T(12.5, 22.2, 26), [5, 2.6, 0.9]); lights.push({ p: [18.5, 48, -46.5], color: '#ff9440', intensity: 330, dist: 26 }); // floods the tower foot
+  B.box('glow', 0.2, 0.1, 0.2, T(12.5, 22.2, 26), [5, 2.6, 0.9]); B.bar('metal', [12.5, 21.4, -26], [12.5, 22.2, -26], 0.04, '#222'); lights.push({ p: [18.5, 48, -46.5], color: '#ff9440', intensity: 330, dist: 26 }); // floods the tower foot
   return F;
 }
 const hood = (F, u, w, v, c) => { F.slab('stone', u - w / 2 + 0.05, u + w / 2 - 0.05, v + 0.32, v + 0.4, 0, 0.12, c); F.slab('stone', u - w / 2, u + w / 2, v + 0.4, v + 0.5, 0, 0.2, c); for (const k of [-1, 1]) F.slab('stone', u + k * (w / 2 - 0.15) - 0.08, u + k * (w / 2 - 0.15) + 0.08, v + 0.1, v + 0.32, 0, 0.12, c); };
-const pipe = (B, F, u, v0, v1, c = '#272d30') => { const a = F.pos(u, v0, 0.14), b = F.pos(u, v1, 0.14); B.bar('metal', a, b, 0.065, c, 8); for (let v = v0 + 1; v < v1; v += 2.6) F.slab('metal', u - 0.1, u + 0.1, v, v + 0.06, 0, 0.22, c); };
+// a drainpipe, moved to the nearest strip of wall that is free of doors and windows
+const pipe = (B, F, u, v0, v1, c = '#272d30') => {
+  const clear = (q, m) => q > 0.12 && q < F.L - 0.12 && !(F.drawn || []).some((d) => d.openings.some((o) => Math.abs(q - o.u) < o.w / 2 + m && v1 > o.v0 && v0 < o.v1));
+  search: for (const m of [0.2, 0.1]) for (let i = 0; i < 120; i++) { const q = u + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * 0.05; if (clear(q, m)) { u = q; break search; } }
+  (F.pipes ||= []).push([u, v0, v1]); const a = F.pos(u, v0, 0.14), b = F.pos(u, v1, 0.14); B.bar('metal', a, b, 0.065, c, 8); for (let v = v0 + 1; v < v1; v += 2.6) F.slab('metal', u - 0.1, u + 0.1, v, v + 0.06, 0, 0.22, c); };
 
 function bay(B, F, u, w, d, v0, v1, rows, c, trim, mat, arch) {
   const sp = Math.min(0.9, w * 0.22), a = F.pos(u - w / 2, 0, 0), b = F.pos(u - w / 2 + sp, 0, d), e = F.pos(u + w / 2 - sp, 0, d), f = F.pos(u + w / 2, 0, 0);
@@ -179,10 +183,10 @@ function addition(B, F0, back, y, o) {
   F.wall(0, F.L, [[y - 0.1, h, mat, c]], ops);
   for (let f = 0; f <= n; f++) F.slab(metal ? 'metal' : 'concrete', 0, F.L, y + f * fh, y + f * fh + 0.2, 0, metal ? 0.1 : 0.16, metal ? '#2b3436' : c);
   F.slab('concrete', 0, F.L, h - 0.1, h + 0.35, -0.3, 0.08, c);
-  for (let u = 1; u < F.L - 0.5; u += 3.1) F.slab('metal', u - 0.08, u + 0.08, y - 0.35, y + 0.1, -0.2, inset + 0.15, '#262d2f'); // the steel it sits on
+  for (let u = 1; u < F.L - 0.5; u += 3.1) F.slab('metal', u - 0.08, u + 0.08, y - 0.35, y + 0.085, -0.2, inset + 0.15, '#262d2f'); // the steel it sits on
   for (let u = rnd(1, 3); u < F.L - 1; u += rnd(4, 7)) { // retrofit: condensers, ducts, pipes
-    const r = rnd(); if (r < 0.45) { B.box('metal', 0.9, 0.7, 0.4, F.frame(u, y + 0.55 + fh * Math.floor(rnd(n)), 0.25), '#69736f'); B.lathe('flat', [[0, 0], [0.25, 0], [0, 0.01]], 14, F.frame(u, y + 0.55, 0.46).multiply(new THREE.Matrix4().makeRotationX(Math.PI / 2)), '#0b0d0e'); }
-    else if (r < 0.8) for (const k of [0, 0.3]) B.bar('metal', F.pos(u + k, y - 0.2, 0.2), F.pos(u + k, h + rnd(0.4, 1), 0.2), 0.11, '#30383b', 8); else B.box('metal', 0.6, h - y, 0.45, F.frame(u, (y + h) / 2, 0.2), '#4a4038');
+    const r = rnd(); if (r < 0.45) { const v = y + 0.57 + fh * Math.floor(rnd(n)); B.box('metal', 0.9, 0.7, 0.4, F.frame(u, v, 0.25), '#69736f'); B.lathe('flat', [[0, 0], [0.25, 0], [0, 0.01]], 14, F.frame(u, v, 0.46).multiply(new THREE.Matrix4().makeRotationX(Math.PI / 2)), '#0b0d0e'); }
+    else if (r < 0.8) for (const k of [0, 0.3]) B.bar('metal', F.pos(u + k, y - 0.2, 0.2), F.pos(u + k, h + rnd(0.4, 1), 0.2), 0.11, '#30383b', 8); else B.box('metal', 0.6, h - y - 0.04, 0.45, F.frame(u, (y + h) / 2, 0.2), '#4a4038');
   }
   B.prism('flat', F.outline(-0.9).concat(back), y - 0.2, h - 0.05, '#0c0e0f', 'concrete', '#3c4345'); B.prism(null, F.outline(0).concat(back), h, h, '#fff', 'concrete', '#3c4345');
   const q = F.pos(F.L * rnd(0.3, 0.7), 0, -2.2); mast(B, q[0], -q[2], h, rnd(2.5, 4.5)); const r = F.pos(F.L * rnd(0.15, 0.85), h + 0.9, -2.6); B.cyl('metal', 0.8, 1.9, 14, T(r[0], h, -r[2]), '#4b4f4a');
@@ -248,7 +252,7 @@ function white(B) {
   // mansard, gable, finials, domes
   const R = '#22282a'; F.slab('roof', 0, F.L, h + 0.2, h + 3.4, -3, 0.2, R, true, -1.2); B.prism('flat', F.outline(-1.4).concat([[28.8, 40]]), h, h + 3.3, '#111', 'roof', R);
   const fin = (x, y, s, k = 1) => B.lathe('copper', [[0.16 * k, 0], [0.1 * k, 0.3 * k], [0.26 * k, 0.55 * k], [0.08 * k, 0.8 * k], [0.05 * k, 1.4 * k], [0, 1.7 * k]], 8, T(x, y, s), '#26302e');
-  const gable = (u, w, y, H) => { for (let i = 0; i < 9; i++) { const k = 1 - i / 9, e = w / 2 * (0.2 + 0.8 * Math.pow(k, 0.7)); F.slab('stone', u - e, u + e, y + i * H / 9, y + (i + 1) * H / 9, -1.6, 0.15, '#3b4140'); } const p = F.pos(u, 0, -0.5); fin(p[0], y + H, -p[2], 1.1); for (const k of [-1, 1]) { const q = F.pos(u + k * w * 0.46, 0, -0.4); fin(q[0], y + 0.6, -q[2], 0.8); } F.slab('glass', u - 0.5, u + 0.5, y + 0.8, y + 2, 0.1, 0.17, '#0f1417'); };
+  const gable = (u, w, y, H) => { for (let i = 0; i < 9; i++) { const k = 1 - i / 9, e = w / 2 * (0.2 + 0.8 * Math.pow(k, 0.7)); F.slab('stone', u - e, u + e, y + i * H / 9, y + (i + 1) * H / 9, -1.6, 0.19 + i * 0.004, '#3b4140'); } const p = F.pos(u, 0, -0.5); fin(p[0], y + H, -p[2], 1.1); for (const k of [-1, 1]) { const q = F.pos(u + k * w * 0.46, 0, -0.4); fin(q[0], y + 0.6, -q[2], 0.8); } F.slab('glass', u - 0.5, u + 0.5, y + 0.8, y + 2, 0.1, 0.17, '#0f1417'); };
   gable(9.6, 5.2, h + 0.2, 4.4); gable(2.0, 2.4, h + 0.2, 2.4); gable(16.5, 2.4, h + 0.2, 2.3);
   B.lathe('stone', [[3.7, 0], [3.7, 1.6], [3.95, 1.7], [3.95, 2.0]], 30, T(48.4, h, 24.6), '#555b59');
   B.lathe('roof', [[3.9, 0], [3.85, 1.2], [3.4, 2.5], [2.5, 3.6], [1.3, 4.3], [0, 4.6]], 30, T(48.4, h + 2, 24.6), '#2c3335'); fin(48.4, h + 6.5, 24.6, 1.3);
@@ -269,8 +273,8 @@ function towerFace(B, F, u0, parts, y0, h, c, fl = 3.3) {
       F.slab('concrete', a - 0.02, a + 0.02, y0, h, -1.7, 0, c); F.slab('concrete', b - 0.02, b + 0.02, y0, h, -1.7, 0, c);
       for (let y = y0; y < h; y += fl) {
         F.slab('concrete', a, b, y, Math.min(h, y + fl * 0.46), -1.7, out, c);
-        if (rnd() < 0.13 && y > 20) { const q = rnd(a + 0.5, b - 0.5), p = F.pos(q, y + fl * 0.82, -0.6); F.slab('glow', q - 0.3, q + 0.3, y + fl * 0.86, y + fl * 0.94, -0.9, -0.5, [5, 2.8, 1]); glows.push({ p, color: '#ff9a42', size: 3.4 }); }
-        else if (rnd() < 0.4) { const q = rnd(a, b - 1.6); F.slab('glass', q, q + 1.4, y + fl * 0.5, y + fl * 0.95, -1.65, -1.6, '#1a2226'); }
+        if (rnd() < 0.13 && y > 20 && y + fl < h) { const q = rnd(a + 0.5, b - 0.5), p = F.pos(q, y + fl * 0.82, -0.6); F.slab('glow', q - 0.3, q + 0.3, y + fl * 0.86, y + fl + 0.02, -0.9, -0.5, [5, 2.8, 1]); glows.push({ p, color: '#ff9a42', size: 3.4 }); }
+        else if (rnd() < 0.4) { const q = rnd(a, b - 1.6); if (y + fl < h) F.slab('glass', q, q + 1.4, y + fl * 0.45, y + fl * 0.95, -1.7, -1.6, '#1a2226'); }
       }
       if (type === 'ledges') for (let q = a; q <= b; q += 4.6) F.slab('concrete', q - 0.14, q + 0.14, y0, h, -1.7, 0.7, c);
     } else if (type === 'duct') {
@@ -285,28 +289,28 @@ function towers(B) {
   within('ne.tower1', () => { // central monolith, runs out of the top of the frame
     const F = new Facade(B, plan(foot('ne.tower1').pts)), h = 92;
     towerFace(B, F, 0, [['ledges', 23], ['blank', 3]], 8, h, c); towerFace(B, F, 26, [['blank', 6.6], ['shaft', 4.4, 1.3], ['slots', 4.6], ['shaft', 2.6, 1.3], ['duct', 3.8, 0.57], ['blank', 4]], 8, h, c); towerFace(B, F, 52, [['blank', 5], ['slots', 7], ['shaft', 3, 1.2], ['slots', 8], ['blank', 3]], 8, h, c);
-    B.prism('concrete', F.outline(-1.75), 0, h, '#6b7577', 'concrete', c); dish(B, 26, 48, 56, 1.3, 0.2); solid(F.outline(-1.75));
+    B.prism('concrete', F.outline(-1.75), 0, h, '#6b7577', 'concrete', c); dish(B, 26, 48, 56, 1.3, 0.2); B.bar('metal', [26, 55.9, -47.9], [26, 55.9, -50.1], 0.06, '#2a3133'); solid(F.outline(-1.75));
     B.box('concrete', 26, 0.7, 26, T(30, 7.7, 63), '#6b7577'); // the slab over the yard, on fat columns
     for (const [x, s] of [[17.6, 50.6], [24.2, 50.6], [30.8, 50.6], [37.4, 50.6], [42.4, 50.6], [17.6, 57], [17.6, 63.5], [17.6, 70], [42.4, 57], [42.4, 63.5], [42.4, 70]]) { B.box('concrete', 1.1, 7.4, 1.1, T(x, 3.7, s), '#7b8587'); solidBox(x, s, 1.1, 1.1); }
     for (let x = 20.5; x < 42; x += 6.6) { B.box('metal', 1.9, 0.12, 0.22, T(x, 7.28, 51), '#2a3133'); B.box('glow', 1.7, 0.05, 0.14, T(x, 7.2, 51), [3.2, 3.6, 3.3]); }
     B.box('glow', 3.4, 2.5, 0.06, T(27.5, 1.45, 51.72), [1.0, 0.62, 0.28]); for (const x of [25.75, 26.6, 27.5, 28.4, 29.25]) B.box('metal', 0.1, 2.7, 0.14, T(x, 1.45, 51.68), '#1b2123'); B.box('metal', 3.7, 0.5, 0.5, T(27.5, 2.95, 51.6), '#262d2f');
-    lights.push({ p: [27.5, 3.6, -49.5], color: '#ffb066', intensity: 26, dist: 14 }, { p: [16, 6.6, -49], color: '#d3efe2', intensity: 34, dist: 18 }, { p: [8.5, 3.6, -49.5], color: '#ff9f55', intensity: 9, dist: 9 }); B.box('glow', 0.5, 0.12, 0.2, T(8.5, 3.75, 49.5), [4, 2.2, 0.9]);
+    lights.push({ p: [27.5, 3.6, -49.5], color: '#ffb066', intensity: 26, dist: 14 }, { p: [16, 6.6, -49], color: '#d3efe2', intensity: 34, dist: 18 }, { p: [8.5, 3.6, -49.5], color: '#ff9f55', intensity: 9, dist: 9 });
     for (const [x, s] of [[14, 56], [14, 58.2], [47, 46.2]]) { B.box('metal', 1.1, 1.7, 1.7, T(x, 1.0, s), '#4a5557'); solidBox(x, s, 1.1, 1.7); } for (let v = 3; v < 60; v += 3.3) B.box('metal', 0.5, 0.12, 1.1, T(16.85, v + 5, 52), '#30383a');
   });
   within('ne.tower2', () => { const F = new Facade(B, plan(foot('ne.tower2').pts)), h = 72;
     towerFace(B, F, 0, [['blank', 9], ['shaft', 5, 2.4], ['blank', 7]], 8, h, c); towerFace(B, F, 21, [['blank', 4], ['slots', 6.6], ['duct', 4, 0.2], ['ledges', 11.4]], 8, h - 4, c); towerFace(B, F, 47, [['ledges', 21]], 8, h - 4, c);
     B.prism('concrete', F.outline(-1.75), 0, h - 4, '#333', 'concrete', c); B.box('concrete', 9, 8, 12, T(63, h - 1, 54), c); B.box('concrete', 5, 6, 7, T(76, h - 2, 52), c);
-    lattice(B, 63, 50, h + 3, 7.5, 1.6); mast(B, 72, 47, h - 4, 7); mast(B, 80, 47, h - 4, 6); dish(B, 83, 46, h - 3, 1.4, -0.3); glows.push({ p: [57.2, 60, -47.5], color: '#ff2a1c', size: 6, blink: 1.2 }); B.box('glow', 0.4, 0.4, 0.4, T(57.7, 60, 47.5), [6, 0.4, 0.2]);
+    lattice(B, 63, 50, h + 3, 7.5, 1.6); mast(B, 72, 47, h - 4, 7); mast(B, 80, 47, h - 4, 6); dish(B, 83, 46, h - 3, 1.4, -0.3); glows.push({ p: [57.2, 60, -47.5], color: '#ff2a1c', size: 6, blink: 1.2 }); B.box('glow', 0.4, 0.4, 0.4, T(57.81, 60, 47.5), [6, 0.4, 0.2]);
     // skybridge
     B.box('concrete', 17, 4.2, 5, T(50.5, 58, 56), c); for (let x = 43; x < 58.5; x += 2) B.box('concrete', 0.3, 4.9, 5.5, T(x, 58, 56), c); B.box('flat', 15, 1.1, 0.1, T(50.5, 58.7, 53.4), '#0b0e10'); });
   within('nw.tower', () => { // west tower, turned off the grid
     const P = (x, z) => [0.888 * x - 0.46 * z, -0.46 * x - 0.888 * z], F = new Facade(B, plan(foot('nw.tower').pts)), h = 73, L = F.cum, up = 20.2; // it stands on a foot in the yard and hangs over two old houses
     towerFace(B, F, 0, [['blank', L[1]]], up, h, c); towerFace(B, F, L[1], [['slots', 6.5], ['shaft', 4, 1.2], ['blank', L[2] - L[1] - 10.5]], up, h, c); towerFace(B, F, L[2], [['blank', 6], ['ledges', 14], ['shaft', 4.5, 2], ['ledges', L[3] - L[2] - 24.5]], up, h, c); { const o = F.outline(0).map(([x, s]) => [x, up, -s]); B.quad('concrete', o[3], o[2], o[1], o[0], [0, 0, 36, 0, 36, 16, 0, 16], '#59625f'); } towerFoot(B, up);
-    B.prism('concrete', F.outline(-1.75), 0, h, '#333', 'concrete', c); const q = P(-51, -67); lattice(B, q[0], q[1], h, 8, 1.7); mast(B, ...P(-58, -69), h, 6); mast(B, ...P(-65, -70), h, 5); const r = P(-50.6, -64.4); glows.push({ p: [r[0], h - 6, -r[1]], color: '#ff2a1c', size: 6, blink: 3.1 }); B.box('glow', 0.4, 0.4, 0.4, T(r[0], h - 6, r[1]), [6, 0.4, 0.2]); });
+    B.prism('concrete', F.outline(-1.75), 0, h, '#333', 'concrete', c); const q = P(-51, -67); lattice(B, q[0], q[1], h, 8, 1.7); mast(B, ...P(-58, -69), h, 6); mast(B, ...P(-65, -70), h, 5); const r = P(-50.6, -64.4); glows.push({ p: [r[0], h - 6, -r[1]], color: '#ff2a1c', size: 6, blink: 3.1 }); B.box('glow', 0.4, 0.4, 0.4, T(r[0] - 0.05, h - 6, r[1] + 0.45), [6, 0.4, 0.2]); });
   within('far.towers', () => {
   // paler shapes further out
-  for (const [x, s, w, d, h] of [[15, 106, 11, 12, 86], [92, 90, 24, 20, 96], [-75, 40, 22, 18, 74], [110, 20, 22, 24, 80], [-80, -30, 24, 24, 70], [40, -80, 30, 20, 76], [-20, -85, 24, 20, 90], [80, -45, 24, 24, 66]]) {
-    B.box('concrete', w, h, d, T(x, h / 2, s), c); B.box('concrete', w * 0.4, h + 5, d * 0.5, T(x + w * 0.2, h / 2, s - d * 0.3), c); for (let y = 10; y < h - 4; y += 3.4) B.box('flat', w * 0.42, 1.5, 0.2, T(x - w * 0.25, y, s - d / 2 - 0.05), '#1c2327'); for (let y = 10; y < h - 4; y += 3.4) B.box('flat', 0.2, 1.5, d * 0.7, T(x - w / 2 - 0.05, y, s), '#1c2327'); }
+  for (const [x, s, w, d, h, low = 10] of [[15, 106, 11, 12, 86, 20.2], [92, 90, 24, 20, 96], [-75, 40, 22, 18, 74], [110, 20, 22, 24, 80], [-80, -30, 24, 24, 70], [40, -80, 30, 20, 76], [-20, -85, 24, 20, 90], [80, -45, 24, 24, 66]]) {
+    B.box('concrete', w, h, d, T(x, h / 2, s), c); B.box('concrete', w * 0.4, h + 5, d * 0.5, T(x + w * 0.2, h / 2, s - d * 0.3), c); for (let y = low; y < h - 4; y += 3.4) B.box('flat', w * 0.42, 1.5, 0.2, T(x - w * 0.25, y, s - d / 2 - 0.05), '#1c2327'); for (let y = low; y < h - 4; y += 3.4) B.box('flat', 0.2, 1.5, d * 0.7, T(x - w / 2 - 0.05, y, s), '#1c2327'); }
   });
 }
 
@@ -320,7 +324,7 @@ function gate(B, x, s, w, ry) { // checkpoint wall that closes a street
   const M = (a, y, d = 0) => T(x + Math.cos(ry) * a + Math.sin(ry) * d, y, s + Math.sin(ry) * a - Math.cos(ry) * d, ry), c = '#4c5559';
   B.box('concrete', w, 5.4, 0.9, M(0, 2.7), '#697276'); solidBox(x, s, w, 1, ry);
   const n = Math.round(w / 1.6 + 1e-6); for (let i = 0; i < n; i++) { const a = -w / 2 + (i + 0.5) * w / n, k = i % 2; B.box('metal', w / n - 0.06, 6.6 + k * 0.7, 0.3, M(a, 3.3 + k * 0.35, 0.6), k ? '#222b30' : '#2a343a'); B.box('metal', 0.1, 6, 0.12, M(a, 3, 0.8), '#151b1f'); }
-  B.box('metal', w, 0.35, 0.5, M(0, 5.2, 0.65), '#1a2125'); B.box('metal', 0.6, 9, 0.6, M(-w / 2 + 0.5, 4.5, 0.7), c); B.box('metal', 0.6, 9, 0.6, M(w / 2 - 0.5, 4.5, 0.7), c);
+  B.box('metal', w - 0.02, 0.35, 0.5, M(0, 5.2, 0.67), '#1a2125'); B.box('metal', 0.6, 9, 0.64, M(-w / 2 + 0.5, 4.5, 0.7), c); B.box('metal', 0.6, 9, 0.64, M(w / 2 - 0.5, 4.5, 0.7), c);
   for (const k of [-1, 1]) { const m = M(k * (w / 2 - 0.5), 8.6, 1.05); B.box('glow', 0.3, 0.3, 0.1, m, [5, 0.35, 0.2]); glows.push({ p: [m.elements[12], 8.6, m.elements[14]], color: '#ff2a1c', size: 2.6, blink: k + 2 }); }
 }
 
@@ -338,17 +342,18 @@ export function buildCity() {
   L({ col: '#77725f', gh: 4, fh: 3.1, n: 3, h: 14.4, roof: 'flat', add: { n: 2 } }); L({ col: '#8b8f88', gh: 4.2, fh: 3.2, n: 4, h: 17.6, strings: true }); L({ mat: 'brick', col: '#5a3a2c', n: 3, h: 15, roof: 'flat', add: { n: 1, style: 'metal', col: '#5a4a40' } }); L({ col: '#7d7762', n: 4, h: 18, roof: 'flat' });
   // the courtyard behind them: backs of the old houses, two later houses to the west, and the flats squeezed in between
   within('nw.yard', () => {
-    yardWall(B, [[-14.44, 38], [-14.44, 20.8]], 16.2, '#a39e88'); yardWall(B, [[-14.44, 50], [-14.44, 38]], 17, '#8a7f6c', { open: { u: 6, w: 3.6, v0: 0, v1: 3.7, kind: 'open', depth: 0.8 } }); yardWall(B, [[-14.44, 63], [-14.44, 50]], 14.4, '#8f8c7c'); yardWall(B, [[-14.44, 80.7], [-14.44, 63]], 17.6, '#979a92'); yardWall(B, [[-14.2, 21.04], [-31, 21.04]], 17.2, '#85735f'); solid([[-31.2, 20.8], [-29.8, 20.8]], false); yardThings(B);
+    yardWall(B, [[-14.44, 38], [-14.44, 20.8]], 16.2, '#a39e88'); yardWall(B, [[-14.44, 50], [-14.44, 38]], 17, '#8a7f6c', { open: { u: 6, w: 3.6, v0: 0, v1: 3.7, kind: 'open', depth: 1.06 } }); yardWall(B, [[-14.44, 63], [-14.44, 50]], 14.4, '#8f8c7c'); yardWall(B, [[-14.44, 80.7], [-14.44, 63]], 17.6, '#979a92'); yardWall(B, [[-14.2, 21.04], [-31, 21.04]], 17.2, '#85735f'); solid([[-31.2, 20.8], [-29.8, 20.8]], false); yardThings(B);
   });
   house('nw.w1', { col: '#8d8168', gcol: '#5a564b', gmat: 'plaster', gh: 3.5, fh: 3.1, n: 4, h: 16, shop: false, hood: 'plain', win: [1.05, 1.75], roof: 'flat', add: { n: 1, style: 'metal', col: '#5d5a4c' }, pipes: [0.4, 14, 28.6], over: 0.35 });
   house('nw.w2', { col: '#7c7d73', gcol: '#53524a', gmat: 'plaster', gh: 3.5, fh: 3.1, n: 3, h: 14.6, shop: false, win: [1.05, 1.75], roof: 'flat', add: { n: 2 }, pipes: [0.4, 20, 39.8], over: 0.35 });
   within('nw.flats', () => { faces['nw.flats'] = gallery(B, 'nw.flats'); });
   k = 1; const E = (o) => house('ne.k' + k++, o);
   E({ col: '#8d8976', n: 3, h: 14.8, strings: true, roof: 'flat', pass: [47.6, 51.4, 3.9], add: { n: 2 }, pipes: [0.4, 14.6] }); E({ mat: 'brick', col: '#4d382d', n: 4, h: 17.5 }); E({ col: '#84826f', n: 3, h: 14, roof: 'flat', add: { n: 2, style: 'metal' } }); E({ col: '#6f7270', n: 4, h: 18.5 });
+  within('ne.k1', () => { B.box('glow', 0.5, 0.12, 0.2, T(8.5, 3.75, 49.5), [4, 2.2, 0.9]); B.bar('metal', [8.5, 3.75, -49.5], [8.5, 3.95, -49.5], 0.03, '#1b2224'); }, 'passage lamp');
   // the courtyard behind the corner building: rendered walls all round, one gateway in, a tower in the middle
   within('ne.yard', () => {
-  yardWall(B, [[13.24, 45], [13.24, 60]], 14.8, '#a39e88', { open: { u: 4.5, w: 3.8, v0: 0, v1: 3.9, kind: 'open', depth: 0.8 } }); yardWall(B, [[13.24, 60], [13.24, 80]], 14, '#8f8c7c');
-  yardWall(B, [[28.8, 45.24], [4.4, 45.24]], 15, '#8f8b78'); yardWall(B, [[29.04, 40], [29.04, 45]], 15, '#8f8b78'); yardWall(B, [[52, 40.24], [28.8, 40.24]], 18.6, '#a5a89f');
+  yardWall(B, [[13.24, 45], [13.24, 60]], 14.8, '#a39e88', { open: { u: 4.5, w: 3.8, v0: 0, v1: 3.9, kind: 'open', depth: 1.06 } }); yardWall(B, [[13.24, 60], [13.24, 80]], 13.96, '#8f8c7c');
+  yardWall(B, [[28.8, 45.24], [13.0, 45.24]], 15, '#8f8b78'); yardWall(B, [[29.04, 40], [29.04, 45]], 15, '#8f8b78'); yardWall(B, [[52, 40.24], [28.8, 40.24]], 18.6, '#a5a89f');
   });
   house('ne.yardhouse', { col: '#7b7867', n: 3, h: 14, roof: 'flat', add: { n: 1 }, pipes: [3] });
   within('ne.yard', () => { const F = yardWall(B, [[56, 80], [56, 40]], 9, '#77756a'); solid([[56, 80], [56, 40], [57.6, 40], [57.6, 80]]); B.prism('concrete', [[56.5, 40], [57.6, 40], [57.6, 80], [56.5, 80]], 0, 9, '#59615f'); solid([[52, 40], [56, 40]], false); B.box('concrete', 4, 5, 0.5, T(54, 2.5, 40), '#6b7577'); }, 'east');
@@ -361,7 +366,7 @@ export function buildCity() {
   for (const [u, w, k] of [[23.67, 1.5, 0]]) { R.slab('metal', u - w / 2, u + w / 2, 0.1, 2.9, 0, 0.06, '#15191b'); R.slab('stone', u - w / 2 - 0.3, u + w / 2 + 0.3, 2.9, 3.5, 0, 0.14, '#6f6c60'); }
   for (let u = 27.2; u < R.L - 2; u += 4) { R.slab('flat', u, u + 2.4, 0.75, 3.3, 0, 0.05, '#24282a'); R.slab('metal', u + 0.1, u + 2.3, 0.85, 3.2, 0.03, 0.08, '#343c3e'); R.slab('stone', u - 0.2, u + 2.6, 3.3, 3.6, 0, 0.16, '#6f6c60'); }
   }, 'shutters');
-  house('se.k2', { col: '#7a7663', n: 4, h: 17 });
+  house('se.k2', { col: '#7a7663', n: 4, h: 17.04 });
   // closing the other directions
   house('e.k1', { col: '#8b8160', gcol: '#56564e', n: 4, h: 17.4, roof: 'flat', add: { n: 2 }, pitch: 3, frame: '#8d9291', win: [1.2, 1.9], lit: 0.05 });
   gates[1]();
