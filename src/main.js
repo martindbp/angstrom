@@ -164,6 +164,6 @@ function frame(now) {
 }
 setQuality(2); renderer.shadowMap.needsUpdate = true; applySettings();
 renderer.setAnimationLoop((n) => { frame(n); document.body.classList.add('ready'); });
-// ?view=x,s,yaw,pitch opens straight onto a camera, without the menu (used by the World Desk)
-{ const v = new URLSearchParams(location.search).get('view')?.split(',').map(Number); if (v?.length === 4 && v.every(isFinite)) { [player.x, player.s, player.yaw, player.pitch] = v; player.apply(); menu.style.display = 'none'; $('view').style.transition = 'none'; } }
+// ?view=x,s,yaw,pitch opens straight onto a camera, without the menu; a click starts walking
+{ const v = new URLSearchParams(location.search).get('view')?.split(',').map(Number); if (v?.length === 4 && v.every(isFinite)) { [player.x, player.s, player.yaw, player.pitch] = v; player.apply(); menu.style.display = 'none'; $('view').style.transition = 'none'; canvas.addEventListener('click', () => { menu.style.display = ''; play(); }, { once: true }); } }
 window.angstrom = { player, scene, camera, renderer, setQuality, grade, vr, settings, applySettings, get mobile() { return mobile; } };
