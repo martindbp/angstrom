@@ -71,11 +71,12 @@ export const shared = {
 export const COMMON = /* glsl */`
 uniform sampler2D uNoise; uniform float uTime;
 varying vec3 vWP; varying vec2 vM; varying float vUp;
-vec4 N(vec2 p){ return texture2D(uNoise,p); }
+float gLod=-1.,gF=0.; // set while the texels of a near surface are worked out
+vec4 N(vec2 p){ return gLod<0. ? texture2D(uNoise,p) : textureLod(uNoise,p,gLod); }
 float hash(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); }
 // 1 inside a joint of half width w around the edges of a cell of size s; fades to its average with distance
 float joint(float x,float s,float w){
-  float d=min(x,s-x), f=fwidth(vM.x)+fwidth(vM.y);
+  float d=min(x,s-x), f=gF;
   return (1.-smoothstep(w-.004,w+f+.016,d))*clamp(1.6*s/(f*8.+s),0.,1.);
 }
 `;
@@ -108,7 +109,7 @@ enamel: `void surf(vec2 p,inout vec3 c,out float h,out float r){
   vec2 w=vec2(abs(p.x-10.*step(5.,p.x))-1.25,p.y-.315); float wd=length(w), arch=smoothstep(.50,.375,wd)*step(p.y,.80);
   c*=mix(.74,1.14,a.r*.45+b.b*.55);                                            // faded unevenly
   c=mix(c,vec3(.27,.275,.26),smoothstep(.40,.75,g)*.30);                        // dried dust
-  float run=smoothstep(.50,.80,s.g)*.55+smoothstep(.55,.8,N(vec2(p.x*5.1,p.y*.16)).b)*.35; c=mix(c,vec3(.115,.108,.09),run*.55);  // dirty runs
+  float run=smoothstep(.50,.80,s.g)*.55+smoothstep(.55,.8,N(vec2(p.x*5.1,p.y*.16)).b)*.35; c=mix(c,vec3(.115,.108,.09),run*.55*(1.-.92*vUp));  // dirty runs
   float mud=clamp(smoothstep(.66,.24,p.y+(g-.5)*.42)*.85+smoothstep(.72,.36,wd+(g-.5)*.2)*step(p.y,.95)*.45,0.,1.); c=mix(c,vec3(.098,.086,.066)*mix(.7,1.3,d.g),mud*.86);
   float rust=max(smoothstep(.66,.73,g+arch*.19+smoothstep(.34,.24,p.y)*.16-.08),smoothstep(.845,.87,b.a*.55+d.b*.45)*.7); c=mix(c,mix(vec3(.060,.030,.018),vec3(.17,.075,.032),d.g),rust*.9);
   float chip=smoothstep(.80,.84,d.a*.7+b.r*.3); c=mix(c,vec3(.25,.25,.235),chip*.5*(1.-mud));
@@ -178,7 +179,7 @@ void surf(vec2 p,inout vec3 c,out float h,out float r){
   float H=.125,W=.40,row=floor(p.y/H),x=p.x+mod(row,2.)*W*.5;
   vec2 q=vec2(mod(x,W),mod(p.y,H)); float id=hash(vec2(floor(x/W),row));
   float j=max(joint(q.x,W,.006),joint(q.y,H,.006));
-  float far=smoothstep(.02,.07,fwidth(p.x)+fwidth(p.y));
+  float far=smoothstep(.02,.07,gF);
   vec4 a=N(p*.06),b=N(p*.5),s=N(vec2(p.x*.4,p.y*.03));
   vec3 br=c*mix(vec3(.45,.46,.5),vec3(1.75,1.4,1.12),mix(id,.5,far));
   br=mix(br,vec3(.05,.05,.055),step(.86,id)*.6*(1.-far));
@@ -237,7 +238,7 @@ float wetness(vec2 p){
   vec4 a=N(p*.031),b=N(p*.13);
   return a.r*.62+b.g*.26+a.b*.12;
 }
-float rect(vec2 p,vec4 q){ vec2 f=fwidth(p)+.02; vec2 a=smoothstep(q.xy-f,q.xy+f,p)*(1.-smoothstep(q.zw-f,q.zw+f,p)); return a.x*a.y; }
+float rect(vec2 p,vec4 q){ vec2 f=vec2(gF*.5+.02); vec2 a=smoothstep(q.xy-f,q.xy+f,p)*(1.-smoothstep(q.zw-f,q.zw+f,p)); return a.x*a.y; }
 void surf(vec2 p,inout vec3 c,out float h,out float r){
   vec2 P=vec2(p.x,p.y); // x east, y north
   vec4 a=N(p*.05),b=N(p*.6),d=N(p*2.3);
@@ -267,7 +268,10 @@ void surf(vec2 p,inout vec3 c,out float h,out float r){
 }`,
 };
 
+// Texels per metre. Closer than this every surface is made of blended texels, like a 2004 game, instead of staying sharp for ever.
+const TEXELS = { enamel: 120, cloth: 150, rubber: 150, glass: 64, metal: 110, ground: 72, paving: 84 };
 function patch(mat, kind, wet) {
+  const AMT = { glass: '.35', enamel: '.55', cloth: '.5', rubber: '.4', flat: '.6', ground: '.7', paving: '.8' }[kind] || '1.';
   mat.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, shared);
     s.vertexShader = s.vertexShader
@@ -275,17 +279,27 @@ function patch(mat, kind, wet) {
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvWP=(modelMatrix*vec4(position,1.)).xyz; vM=muv; vUp=abs(normal.y);');
     s.fragmentShader = s.fragmentShader
       .replace('#include <common>', `#include <common>\n${COMMON}\n${WEAR}\n${KIND[kind]}
-        float gH,gR; ${wet ? 'uniform sampler2D uRefl; uniform mat4 uReflPV; uniform float uReflOn;' : ''}`)
+        float gH,gR,gW; vec2 gG=vec2(0.); ${wet ? 'uniform sampler2D uRefl; uniform mat4 uReflPV; uniform float uReflOn;' : ''}`)
       .replace('#include <color_fragment>', /* glsl */`
-        { vec3 c=vColor.rgb; c=mix(vec3(dot(c,vec3(.3,.6,.1))),c,.62); surf(vM,c,gH,gR); wear(vM,c,${{ glass: '.35', enamel: '.55', cloth: '.5', rubber: '.4', flat: '.6', ground: '.7', paving: '.8' }[kind] || '1.'}); diffuseColor.rgb=c; }`)
+        { vec3 c0=vColor.rgb; c0=mix(vec3(dot(c0,vec3(.3,.6,.1))),c0,.62); gF=fwidth(vM.x)+fwidth(vM.y);
+          const float TPM=${(TEXELS[kind] || 96).toFixed(1)}; float px=max(length(dFdx(vM)),length(dFdy(vM)))*TPM; gW=smoothstep(.55,1.05,px); vec3 cf=c0,cn=vec3(0.); float rf=0.,rn=0.;
+          if(gW>0.){ surf(vM,cf,gH,rf); wear(vM,cf,AMT); }
+          if(gW<1.){ gLod=1.5; gF=max(gF,1./TPM); vec2 q=vM*TPM,i=floor(q),t=q-i-.5; // nine texels: colour blends between the nearest four, relief runs smoothly through all
+            vec3 lx=vec3(max(0.,-t.x),1.-abs(t.x),max(0.,t.x)),ly=vec3(max(0.,-t.y),1.-abs(t.y),max(0.,t.y));
+            vec3 bx=vec3(.5*(.5-t.x)*(.5-t.x),.75-t.x*t.x,.5*(.5+t.x)*(.5+t.x)),by=vec3(.5*(.5-t.y)*(.5-t.y),.75-t.y*t.y,.5*(.5+t.y)*(.5+t.y)),ex=vec3(t.x-.5,-2.*t.x,t.x+.5),ey=vec3(t.y-.5,-2.*t.y,t.y+.5);
+            vec2 p0=(i-.5)/TPM; float u=1./TPM;
+            ${[0, 1, 2].flatMap((y) => [0, 1, 2].map((x) => { const X = 'xyz'[x], Y = 'xyz'[y]; return `{ vec2 p=p0+vec2(${x}.,${y}.)*u; vec3 c=c0; float h,r,w=lx.${X}*ly.${Y}; surf(p,c,h,r); gG+=h*vec2(ex.${X}*by.${Y},bx.${X}*ey.${Y}); cn+=c*w; rn+=r*w; }`; })).join('\n            ')}
+            gG*=TPM; wear(vM,cn,AMT);
+            gLod=-1.; }
+          gR=mix(rn,rf,gW); diffuseColor.rgb=mix(cn,cf,gW); }`.replaceAll('AMT', AMT))
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=gR;')
       .replace('#include <normal_fragment_maps>', /* glsl */`
         { vec2 dx=dFdx(vM),dy=dFdy(vM); float hx,hy,rr; vec3 cc=vec3(1.);
-          surf(vM+dx,cc,hx,rr); surf(vM+dy,cc,hy,rr);
+          hx=dot(gG,dx); hy=dot(gG,dy); if(gW>0.){ float ax,ay; surf(vM+dx,cc,ax,rr); surf(vM+dy,cc,ay,rr); hx=mix(hx,ax-gH,gW); hy=mix(hy,ay-gH,gW); }
           vec3 sx=dFdx(vWP),sy=dFdy(vWP); vec3 Nw=inverseTransformDirection(normal,viewMatrix);
           vec3 R1=cross(sy,Nw),R2=cross(Nw,sx); float det=dot(sx,R1);
           float fade=1./(1.+dot(dx,dx)*60.+dot(dy,dy)*60.);
-          vec3 g=sign(det)*((hx-gH)*R1+(hy-gH)*R2)*.95*fade;
+          vec3 g=sign(det)*(hx*R1+hy*R2)*.95*fade;
           vec3 n2=normalize(abs(det)*Nw-g+Nw*1e-9);
           normal=normalize((viewMatrix*vec4(n2,0.)).xyz); }`);
     // an overcast sky has no hard sun to glint in the panes

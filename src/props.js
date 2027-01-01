@@ -5,9 +5,11 @@ import { within, watch, at, faces, signs as SIGNS } from './plan.js';
 import { rnd, pick } from './build.js';
 
 import { car } from './car.js';
-function canvasTex(w, h, draw) {
+function canvasTex(w, h, draw, scale = 1) { // scale < 1 draws it large and stores it small
+
   const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h);
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t;
+  let o = c; if (scale < 1) { o = document.createElement('canvas'); o.width = Math.round(w * scale); o.height = Math.round(h * scale); const g = o.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(c, 0, 0, o.width, o.height); }
+  const t = new THREE.CanvasTexture(o); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t;
 }
 const FONT = '"Helvetica Neue", Arial, sans-serif';
 

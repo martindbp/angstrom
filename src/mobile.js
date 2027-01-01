@@ -24,7 +24,7 @@ function bakeTextures(renderer, size, tints) {
       depthTest: false, depthWrite: false, toneMapped: false, uniforms: { ...shared, tile: { value: new THREE.Vector2(...tile) }, org: { value: new THREE.Vector2(...origin) }, tint: { value: new THREE.Vector3(...tint) }, texel: { value: tile[0] / size } },
       vertexShader: `uniform vec2 tile,org; varying vec3 vWP; varying vec2 vM; varying float vUp; void main(){ vM=org+uv*tile; vWP=vec3(vM.x*.7,5.,vM.x*.3); vUp=${up ? '1.' : '0.'}; gl_Position=vec4(position.xy,0.,1.); }`,
       fragmentShader: `${COMMON}\n${WEAR}\n${kind === 'paint' ? PAINT : KIND[kind]}\nuniform vec3 tint; uniform float texel;
-        void main(){ vec3 c=tint,k=tint; float h,r,hx,hy,q; surf(vM,c,h,r); wear(vM,c,${amt.toFixed(2)});
+        void main(){ gF=fwidth(vM.x)+fwidth(vM.y); vec3 c=tint,k=tint; float h,r,hx,hy,q; surf(vM,c,h,r); wear(vM,c,${amt.toFixed(2)});
           vec2 e=vec2(max(texel,.012),0.); surf(vM+e.xy,k,hx,q); surf(vM+e.yx,k,hy,q);
           vec3 n=normalize(vec3((h-hx)/e.x,(h-hy)/e.x,1.)); float relief=clamp(dot(n,normalize(vec3(-.3,.62,.72)))/.72,.45,1.5);
           float a=${kind === 'ground' || kind === 'paving' ? 'smoothstep(.5,.1,r)' : '1.'}; gl_FragColor=vec4(sqrt(clamp(c*relief/tint/${GAIN.toFixed(1)},0.,1.)),a); }` });
