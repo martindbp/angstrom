@@ -15,6 +15,7 @@ import { Panel } from './panel.js';
 import { makeAudio } from './audio.js';
 
 const $ = (id) => document.getElementById(id);
+const zoom = +new URLSearchParams(location.search).get('view')?.split(',')[5] || 0; // ?view=x,s,yaw,pitch[,eye height,field of view]
 const renderer = new THREE.WebGLRenderer({ preserveDrawingBuffer: false, canvas: $('view'), antialias: 'xr' in navigator, powerPreference: 'high-performance' });
 renderer.toneMapping = THREE.NoToneMapping;
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; renderer.shadowMap.autoUpdate = false;
@@ -88,7 +89,7 @@ const grade = new ShaderPass({ uniforms: { tDiffuse: { value: null }, uT: { valu
 let auto = true, ratio = Math.min(devicePixelRatio, 1.5), quality = 2;
 function resize() {
   if (renderer.xr.isPresenting) return; const direct = settings.v.mode === 'mobile';
-  const w = innerWidth, h = innerHeight; camera.aspect = w / h; camera.fov = w / h < 1 ? 74 : 61; camera.updateProjectionMatrix();
+  const w = innerWidth, h = innerHeight; camera.aspect = w / h; camera.fov = zoom || (w / h < 1 ? 74 : 61); camera.updateProjectionMatrix();
   renderer.setPixelRatio(ratio); renderer.setSize(w, h, false); pm.uniforms.uH.value = h * ratio; if (direct) return; composer.setPixelRatio(ratio); composer.setSize(w, h);
   mirror.setSize(Math.max(2, w * ratio * 0.5 | 0), Math.max(2, h * ratio * 0.5 | 0)); grade.uniforms.uR.value.set(w * ratio, h * ratio); pm.uniforms.uH.value = h * ratio;
 }
@@ -165,5 +166,5 @@ function frame(now) {
 setQuality(2); renderer.shadowMap.needsUpdate = true; applySettings();
 renderer.setAnimationLoop((n) => { frame(n); document.body.classList.add('ready'); });
 // ?view=x,s,yaw,pitch opens straight onto a camera, without the menu; a click starts walking
-{ const v = new URLSearchParams(location.search).get('view')?.split(',').map(Number); if (v?.length === 4 && v.every(isFinite)) { [player.x, player.s, player.yaw, player.pitch] = v; player.apply(); menu.style.display = 'none'; $('view').style.transition = 'none'; canvas.addEventListener('click', () => { menu.style.display = ''; play(); }, { once: true }); } }
+{ const v = new URLSearchParams(location.search).get('view')?.split(',').map(Number); if (v?.length >= 4 && v.every(isFinite)) { [player.x, player.s, player.yaw, player.pitch] = v; if (v[4]) player.eye = v[4]; player.apply(); menu.style.display = 'none'; $('view').style.transition = 'none'; canvas.addEventListener('click', () => { menu.style.display = ''; play(); }, { once: true }); } }
 window.angstrom = { player, scene, camera, renderer, setQuality, grade, vr, settings, applySettings, get mobile() { return mobile; } };

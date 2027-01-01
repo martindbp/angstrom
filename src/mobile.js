@@ -7,7 +7,7 @@ import { markings as lines } from './plan.js';
 import { COMMON, WEAR, KIND, shared } from './materials.js';
 
 // metres covered by one tile; mirrored repeat hides the seams
-const TILE = { plaster: [12, 12], ashlar: [10, 8.32], rock: [9, 6.7], brick: [8, 8], concrete: [14.4, 11.8], stone: [8, 8], copper: [6, 6], metal: [6, 6], wood: [6.2, 6.8], ply: [5, 5], roof: [6.2, 6.2], flat: [4, 4], glass: [6, 6], enamel: [5, 5], rubber: [3, 3], ground: [22, 22], paving: [12.6, 11.2], paint: [6, 6] };
+const TILE = { plaster: [12, 12], ashlar: [10, 8.32], rock: [9, 6.7], brick: [8, 8], concrete: [14.4, 11.8], stone: [8, 8], copper: [6, 6], metal: [6, 6], wood: [6.2, 6.8], ply: [5, 5], roof: [6.2, 6.2], flat: [4, 4], glass: [6, 6], enamel: [5, 5], cloth: [2, 2], rubber: [3, 3], ground: [22, 22], paving: [12.6, 11.2], paint: [6, 6] };
 const LAYERS = Object.keys(TILE), WHITE = LAYERS.length, FLAT_UP = new Set(['ground', 'paving', 'roof', 'paint']);
 const CORNER = [48, 16], CELL = 26, SKY_DIRS = 40, SUN_DIRS = 6, RANGE = 8, GAIN = 2.5;
 const PAINT = `void surf(vec2 p,inout vec3 c,out float h,out float r){ float w=smoothstep(.30,.52,N(p*.6).g*.5+N(p*2.3).r*.3+N(p*.05).r*.25); c=mix(vec3(.10),vec3(.46),w); h=0.; r=.8; }`;
@@ -19,7 +19,7 @@ function bakeTextures(renderer, size, tints) {
   const opt = { wrapS: THREE.MirroredRepeatWrapping, wrapT: THREE.MirroredRepeatWrapping, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, generateMipmaps: true, anisotropy: aniso, depthBuffer: false };
   const arr = new THREE.WebGLArrayRenderTarget(size, size, LAYERS.length + 1, opt), corner = new THREE.WebGLRenderTarget(size * 3, size, opt);
   const draw = (kind, target, layer, tile, origin) => {
-    const up = FLAT_UP.has(kind), tint = tints[kind] || [0.25, 0.25, 0.25], amt = { glass: 0.35, enamel: 0.3, rubber: 0.4, flat: 0.6, ground: 0.7, paving: 0.8, paint: 0.5 }[kind] || 1;
+    const up = FLAT_UP.has(kind), tint = tints[kind] || [0.25, 0.25, 0.25], amt = { glass: 0.35, enamel: 0.55, cloth: 0.5, rubber: 0.4, flat: 0.6, ground: 0.7, paving: 0.8, paint: 0.5 }[kind] || 1;
     quad.material = new THREE.ShaderMaterial({
       depthTest: false, depthWrite: false, toneMapped: false, uniforms: { ...shared, tile: { value: new THREE.Vector2(...tile) }, org: { value: new THREE.Vector2(...origin) }, tint: { value: new THREE.Vector3(...tint) }, texel: { value: tile[0] / size } },
       vertexShader: `uniform vec2 tile,org; varying vec3 vWP; varying vec2 vM; varying float vUp; void main(){ vM=org+uv*tile; vWP=vec3(vM.x*.7,5.,vM.x*.3); vUp=${up ? '1.' : '0.'}; gl_Position=vec4(position.xy,0.,1.); }`,
@@ -50,7 +50,7 @@ function collect(meshes) {
     const n = P.length, cen = [0, 0, 0]; for (const p of P) for (let k = 0; k < 3; k++) cen[k] += p[k] / n;
     const len = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]), w = len(P[0], P[1]), h = len(P[1], P[2]), size = Math.min(w, h) * Math.max(w, h);
     const cable = kind === 'flat' && C[0] < 0.0045; // the near-black of overhead wires, which must never stop in mid-air
-    out.push({ P, N, U, C, cen, kind, layer, fine: !cable && kind !== 'glow' && kind !== 'enamel' && kind !== 'rubber' && kind !== 'paint' && kind !== 'ground' && (size < 0.035 || Math.max(w, h) < 0.3) });
+    out.push({ P, N, U, C, cen, kind, layer, fine: !cable && kind !== 'glow' && kind !== 'enamel' && kind !== 'rubber' && kind !== 'cloth' && kind !== 'paint' && kind !== 'ground' && (size < 0.035 || Math.max(w, h) < 0.3) });
   };
   const lerp = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
   const quad = (P, N, U, C, kind, layer) => {
@@ -108,7 +108,7 @@ const surface = (corner, sheen) => new THREE.ShaderMaterial({
     void main(){ vec4 t=${corner ? 'texture(map,u)' : 'texture(map,vec3(u,k))'}; vec3 c=t.rgb*t.rgb*${GAIN.toFixed(1)}*l; vec3 V=cameraPosition-w; float D=length(V); c=mix(vec3(dot(c,vec3(.2126,.7152,.0722))),c,.84)+vec3(.0065,.0055,.0045); // the grey veil that rough surfaces reflect
       ${corner ? '' : `if(uSheen>.5){
         if(k==${LAYERS.indexOf('glass')}.){ vec3 n=normalize(cross(dFdx(w),dFdy(w))); float f=1.-abs(dot(V/D,n)); f*=f; c+=mix(vec3(.036,.042,.047),vec3(.26,.30,.33),f*f)*t.g; }
-        else if(k==${LAYERS.indexOf('enamel')}.){ vec3 n=normalize(cross(dFdx(w),dFdy(w))); float f=1.-abs(dot(V/D,n)); f*=f; c+=mix(vec3(.010,.012,.013),vec3(.20,.23,.25),f*f)*max(n.y+.35,0.)*t.g; }
+        else if(k==${LAYERS.indexOf('enamel')}.){ vec3 n=normalize(cross(dFdx(w),dFdy(w))); float f=1.-abs(dot(V/D,n)); f*=f; c+=mix(vec3(.004),vec3(.075,.085,.09),f*f)*max(n.y+.35,0.)*t.g; }
         else if(k==${LAYERS.indexOf('ground')}.||k==${LAYERS.indexOf('paving')}.){ float f=1.-V.y/D; f*=f; f*=f; c=mix(c,vec3(.20,.225,.24),f*(.10+.42*t.a)); } }`}
       float g=mix(.0098,.0050,smoothstep(2.,42.,w.y))*D; c=mix(uFog,c,exp(-g*g-g*.06)); gl_FragColor=vec4(c,1.);
       #include <tonemapping_fragment>

@@ -101,12 +101,18 @@ void wear(vec2 p,inout vec3 c,float amt){
 export const KIND = {
 flat: `void surf(vec2 p,inout vec3 c,out float h,out float r){ h=0.; r=.78; }`,
 rubber: `void surf(vec2 p,inout vec3 c,out float h,out float r){ vec4 a=N(p*.9); c*=mix(.8,1.2,a.g); c=mix(c,vec3(.10,.092,.08),smoothstep(.5,.85,a.b)*.16); h=0.; r=.62; }`,
-// car paint: still glossy on top, road dirt and the odd rust spot low down
+cloth: `void surf(vec2 p,inout vec3 c,out float h,out float r){ vec4 a=N(p*1.3),b=N(p*6.); c*=mix(.72,1.2,a.g*.5+b.a*.5); c*=.92+.08*sin(p.x*420.)*sin(p.y*420.); h=.0008*b.a; r=.97; }`,
+// old car paint, chalky on top and filthy below. p is in the car's own metres: along, and up from the road, so dirt and rust sit where they would.
 enamel: `void surf(vec2 p,inout vec3 c,out float h,out float r){
-  vec4 a=N(p*.7+3.1),b=N(p*2.9),s=N(vec2(p.x*2.2,p.y*.12)); float y=vWP.y+(a.g-.5)*.3;
-  float mud=smoothstep(.75,.22,y)*.6*mix(.5,1.,b.r), film=smoothstep(.45,.8,a.r)*.25, rust=smoothstep(.80,.84,b.g*.6+a.b*.4)*smoothstep(.95,.35,y);
-  c*=mix(.90,1.07,a.b)*(1.-.10*smoothstep(.55,.85,s.g)); c=mix(c,vec3(.20,.195,.175),film*.35); c=mix(c,vec3(.085,.075,.06),mud); c=mix(c,vec3(.13,.055,.025),rust*.8);
-  h=.0004*b.a; r=mix(.17,.8,clamp(mud+film+rust,0.,1.)); }`,
+  vec4 a=N(p*.35+3.1),b=N(p*1.3),d=N(p*4.1),s=N(vec2(p.x*1.7,p.y*.07)); float g=b.g*.5+d.r*.3+a.b*.2;
+  vec2 w=vec2(abs(p.x-10.*step(5.,p.x))-1.25,p.y-.315); float wd=length(w), arch=smoothstep(.50,.375,wd)*step(p.y,.80);
+  c*=mix(.74,1.14,a.r*.45+b.b*.55);                                            // faded unevenly
+  c=mix(c,vec3(.27,.275,.26),smoothstep(.40,.75,g)*.30);                        // dried dust
+  float run=smoothstep(.50,.80,s.g)*.55+smoothstep(.55,.8,N(vec2(p.x*5.1,p.y*.16)).b)*.35; c=mix(c,vec3(.115,.108,.09),run*.55);  // dirty runs
+  float mud=clamp(smoothstep(.66,.24,p.y+(g-.5)*.42)*.85+smoothstep(.72,.36,wd+(g-.5)*.2)*step(p.y,.95)*.45,0.,1.); c=mix(c,vec3(.098,.086,.066)*mix(.7,1.3,d.g),mud*.86);
+  float rust=max(smoothstep(.66,.73,g+arch*.19+smoothstep(.34,.24,p.y)*.16-.08),smoothstep(.845,.87,b.a*.55+d.b*.45)*.7); c=mix(c,mix(vec3(.060,.030,.018),vec3(.17,.075,.032),d.g),rust*.9);
+  float chip=smoothstep(.80,.84,d.a*.7+b.r*.3); c=mix(c,vec3(.25,.25,.235),chip*.5*(1.-mud));
+  h=-.0006*rust+.0003*d.a*mud; r=mix(.50,.95,clamp(mud+rust+g*.5+run*.4,0.,1.)); }`,
 glass: `void surf(vec2 p,inout vec3 c,out float h,out float r){
   float d=smoothstep(.35,.8,N(p*.5+vWP.xz*.1).g*.6+N(p*.16).a*.4); c=mix(c,vec3(.10,.10,.09),d*.55); c*=mix(.6,1.2,N(vWP.xz*.21+vWP.y*.17).r); h=.0015*N(p*.3).r; r=mix(.12,.62,d); }`,
 plaster: /* glsl */`
@@ -271,7 +277,7 @@ function patch(mat, kind, wet) {
       .replace('#include <common>', `#include <common>\n${COMMON}\n${WEAR}\n${KIND[kind]}
         float gH,gR; ${wet ? 'uniform sampler2D uRefl; uniform mat4 uReflPV; uniform float uReflOn;' : ''}`)
       .replace('#include <color_fragment>', /* glsl */`
-        { vec3 c=vColor.rgb; c=mix(vec3(dot(c,vec3(.3,.6,.1))),c,.62); surf(vM,c,gH,gR); wear(vM,c,${{ glass: '.35', enamel: '.3', rubber: '.4', flat: '.6', ground: '.7', paving: '.8' }[kind] || '1.'}); diffuseColor.rgb=c; }`)
+        { vec3 c=vColor.rgb; c=mix(vec3(dot(c,vec3(.3,.6,.1))),c,.62); surf(vM,c,gH,gR); wear(vM,c,${{ glass: '.35', enamel: '.55', cloth: '.5', rubber: '.4', flat: '.6', ground: '.7', paving: '.8' }[kind] || '1.'}); diffuseColor.rgb=c; }`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=gR;')
       .replace('#include <normal_fragment_maps>', /* glsl */`
         { vec2 dx=dFdx(vM),dy=dFdy(vM); float hx,hy,rr; vec3 cc=vec3(1.);
@@ -307,7 +313,7 @@ export function material(name) {
   let m;
   const std = (o) => new THREE.MeshStandardMaterial({ vertexColors: true, ...o });
   if (name === 'ground' || name === 'paving') m = patch(std({ envMapIntensity: 0.25 }), name, true);
-  else if (name === 'enamel') m = patch(std({ metalness: 0.1, envMapIntensity: 1.7 }), name, false);
+  else if (name === 'enamel') m = patch(std({ metalness: 0, envMapIntensity: 0.75 }), name, false);
   else if (KIND[name] && name !== 'glass') m = patch(std({ metalness: name === 'metal' ? 0.25 : 0 }), name, false);
   else if (name === 'glass') {
     m = patch(std({ metalness: 0.5, envMapIntensity: 2.0 }), 'glass', false);
