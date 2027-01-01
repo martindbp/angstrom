@@ -118,7 +118,7 @@ const step = (run) => audio.step(Math.random() < 0.3, run);
 
 // ---- renderer choice. The mobile city is baked the first time it is needed.
 let mobile = null;
-const swapped = []; props.group.traverse((o) => { if (o.material?.isMeshStandardMaterial) { const m = o.material, b = new THREE.MeshBasicMaterial({ map: m.map, alphaTest: m.alphaTest, color: m.color.clone().multiplyScalar(0.33) }); swapped.push([o, m, b]); } });
+const swapped = []; props.group.traverse((o) => { if (o.material?.isMeshStandardMaterial) { const m = o.material, b = new THREE.MeshBasicMaterial({ map: m.map, alphaTest: m.alphaTest, transparent: m.transparent, opacity: m.opacity, depthWrite: m.depthWrite, color: m.color.clone().multiplyScalar(0.33) }); swapped.push([o, m, b]); } });
 function applySettings(id) {
   const v = settings.v, lite = v.mode === 'mobile', direct = lite || vr.on;
   if (lite) { const xr = renderer.xr, was = xr.enabled, target = renderer.getRenderTarget(); xr.enabled = false; // bake with our own cameras, even mid-session

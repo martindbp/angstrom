@@ -4,6 +4,7 @@ import { T, solidBox, glows, lights } from './city.js';
 import { within, watch, at, faces, signs as SIGNS } from './plan.js';
 import { rnd, pick } from './build.js';
 
+import { car } from './car.js';
 function canvasTex(w, h, draw) {
   const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t;
@@ -121,6 +122,7 @@ export function buildProps(B) {
     const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshStandardMaterial({ map: t, roughness: 0.95, alphaTest: 0.5 })); m.position.set(x, y, -s); m.rotation.set(0, ry, rnd(-0.05, 0.05), 'YXZ'); m.receiveShadow = true; group.add(m); };
   within('ne.horn', () => { paper(14.75, 1.5, 20.88, 0, 0.5, 0.7); paper(15.1, 0.95, 20.87, 0, 0.42, 0.6); paper(19.6, 1.45, 20.88, 0, 0.5, 0.7); paper(10.7, 1.35, 21.28, 0, 0.35, 0.5); paper(11.0, 1.2, 17.575, 0, 0.32, 0.45); paper(9.75, 1.4, 17.575, 0, 0.26, 0.36); }, 'papers');
   within('se.yellow', () => { paper(15.33, 1.6, 3.2, -Math.PI / 2, 0.55, 0.8); paper(15.33, 1.5, 2.5, -Math.PI / 2, 0.55, 0.8); }, 'papers'); within('ne.horn', () => paper(4.4 - 0.14, 1.6, 31, -Math.PI / 2, 0.5, 0.7), 'paper north'); within('sw.k1', () => { for (let i = 0; i < 4; i++) paper(-6.86, 1.6, -4 - i * 0.7, Math.PI / 2, 0.55, 0.8); }, 'papers');
+  within('street.car', () => car(B, group, { x: -2.42, s: 33.5, ry: -Math.PI / 2, canvasTex }));
   // litter
   within('street.litter', () => { const [kx, , kz] = at('ne', [1.6, 0, -16.6]); for (let i = 0; i < 70; i++) { const a = rnd(-4, 24), s = rnd(3, 20.5), w = a > kx && s > -kz ? 0.147 : 0.006; if (s < 11 && a > 9) continue; B.box('flat', rnd(0.04, 0.2), 0.012, rnd(0.04, 0.14), T(a, w, s, rnd(6)), pick(['#6d6c62', '#3e3a30', '#565c5c', '#2c2a25'])); } });
   // ---- cables

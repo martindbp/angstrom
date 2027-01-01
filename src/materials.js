@@ -100,6 +100,13 @@ void wear(vec2 p,inout vec3 c,float amt){
 // c arrives as the vertex tint, h is height in metres, r roughness.
 export const KIND = {
 flat: `void surf(vec2 p,inout vec3 c,out float h,out float r){ h=0.; r=.78; }`,
+rubber: `void surf(vec2 p,inout vec3 c,out float h,out float r){ vec4 a=N(p*.9); c*=mix(.8,1.2,a.g); c=mix(c,vec3(.10,.092,.08),smoothstep(.5,.85,a.b)*.16); h=0.; r=.62; }`,
+// car paint: still glossy on top, road dirt and the odd rust spot low down
+enamel: `void surf(vec2 p,inout vec3 c,out float h,out float r){
+  vec4 a=N(p*.7+3.1),b=N(p*2.9),s=N(vec2(p.x*2.2,p.y*.12)); float y=vWP.y+(a.g-.5)*.3;
+  float mud=smoothstep(.75,.22,y)*.6*mix(.5,1.,b.r), film=smoothstep(.45,.8,a.r)*.25, rust=smoothstep(.80,.84,b.g*.6+a.b*.4)*smoothstep(.95,.35,y);
+  c*=mix(.90,1.07,a.b)*(1.-.10*smoothstep(.55,.85,s.g)); c=mix(c,vec3(.20,.195,.175),film*.35); c=mix(c,vec3(.085,.075,.06),mud); c=mix(c,vec3(.13,.055,.025),rust*.8);
+  h=.0004*b.a; r=mix(.17,.8,clamp(mud+film+rust,0.,1.)); }`,
 glass: `void surf(vec2 p,inout vec3 c,out float h,out float r){
   float d=smoothstep(.35,.8,N(p*.5+vWP.xz*.1).g*.6+N(p*.16).a*.4); c=mix(c,vec3(.10,.10,.09),d*.55); c*=mix(.6,1.2,N(vWP.xz*.21+vWP.y*.17).r); h=.0015*N(p*.3).r; r=mix(.12,.62,d); }`,
 plaster: /* glsl */`
@@ -264,7 +271,7 @@ function patch(mat, kind, wet) {
       .replace('#include <common>', `#include <common>\n${COMMON}\n${WEAR}\n${KIND[kind]}
         float gH,gR; ${wet ? 'uniform sampler2D uRefl; uniform mat4 uReflPV; uniform float uReflOn;' : ''}`)
       .replace('#include <color_fragment>', /* glsl */`
-        { vec3 c=vColor.rgb; c=mix(vec3(dot(c,vec3(.3,.6,.1))),c,.62); surf(vM,c,gH,gR); wear(vM,c,${{ glass: '.35', flat: '.6', ground: '.7', paving: '.8' }[kind] || '1.'}); diffuseColor.rgb=c; }`)
+        { vec3 c=vColor.rgb; c=mix(vec3(dot(c,vec3(.3,.6,.1))),c,.62); surf(vM,c,gH,gR); wear(vM,c,${{ glass: '.35', enamel: '.3', rubber: '.4', flat: '.6', ground: '.7', paving: '.8' }[kind] || '1.'}); diffuseColor.rgb=c; }`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=gR;')
       .replace('#include <normal_fragment_maps>', /* glsl */`
         { vec2 dx=dFdx(vM),dy=dFdy(vM); float hx,hy,rr; vec3 cc=vec3(1.);
@@ -300,6 +307,7 @@ export function material(name) {
   let m;
   const std = (o) => new THREE.MeshStandardMaterial({ vertexColors: true, ...o });
   if (name === 'ground' || name === 'paving') m = patch(std({ envMapIntensity: 0.25 }), name, true);
+  else if (name === 'enamel') m = patch(std({ metalness: 0.1, envMapIntensity: 1.7 }), name, false);
   else if (KIND[name] && name !== 'glass') m = patch(std({ metalness: name === 'metal' ? 0.25 : 0 }), name, false);
   else if (name === 'glass') {
     m = patch(std({ metalness: 0.5, envMapIntensity: 2.0 }), 'glass', false);
